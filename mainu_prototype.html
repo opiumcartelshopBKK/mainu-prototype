@@ -1,0 +1,2930 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Mainu – Geprüfte Betriebe aus deiner Region</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,500&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/twemoji@14.0.2/dist/twemoji.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  /* Materiality: river slate + brass + washed stone. Deliberately not iOS-blue, not cream+terracotta. */
+  --ink:#1C2321;--ink-soft:#454E4B;--ink-faint:#7A827E;
+  --paper:#EDEDE7;--surface:#FBFBF8;--surface-sunk:#E4E4DD;
+  --brass:#A9713C;--brass-deep:#8A5A2C;--brass-tint:#EFE1CC;
+  --slate:#3E5C5A;--slate-deep:#2C4442;--slate-tint:#DCE6E4;
+  --line:#D6D6CD;--line-soft:#E4E4DC;
+  --white:#FFFFFF;--red:#A6402F;--red-tint:#F1DFDA;
+  --r:14px;--r-s:9px;--r-xs:6px;
+  --shadow:0 1px 2px rgba(28,35,33,.04),0 8px 24px rgba(28,35,33,.06);
+  --shadow-s:0 1px 3px rgba(28,35,33,.07);
+  --content-w:520px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'IBM Plex Sans',system-ui,sans-serif;background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased;font-size:15px;}
+button{cursor:pointer;border:none;background:none;font-family:inherit;}
+input,textarea{font-family:inherit;}
+.disp{font-family:'Newsreader',Georgia,serif;}
+img.emoji{height:1em;width:1em;margin:0 .05em 0 .1em;vertical-align:-0.1em;}
+
+.app-wrap{min-height:100vh;display:flex;flex-direction:column;}
+.content{max-width:var(--content-w);margin:0 auto;width:100%;padding:0 18px 128px;}
+
+/* DESKTOP BREAKPOINTS — content-w widened per screen-type via scope classes below */
+@media(min-width:768px){
+  .flow-scope{--content-w:560px;}
+  .modal-sheet.modal-sheet-wide{max-width:560px;}
+}
+@media(min-width:900px){
+  .dash-scope{--content-w:880px;}
+  .landing-scope{--content-w:960px;}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .role-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:start;}
+  .role-grid .role-card{margin-bottom:0;}
+  .landing-scope .hero-wrap{height:300px;}
+}
+
+/* HEADER */
+.header{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:50;}
+.header-inner{max-width:var(--content-w);margin:0 auto;padding:0 18px;height:64px;display:flex;align-items:center;justify-content:space-between;}
+.logo-wrap{display:flex;align-items:center;gap:11px;}
+.logo-mark{width:36px;height:36px;background:var(--ink);border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0;}
+.logo-mark::before{content:'';width:14px;height:14px;border:1.5px solid var(--brass-tint);border-radius:50%;}
+.logo-mark::after{content:'';position:absolute;width:5px;height:5px;background:var(--brass);border-radius:50%;}
+.logo-name{font-family:'Newsreader',serif;font-size:20px;font-weight:600;color:var(--ink);letter-spacing:-.2px;line-height:1;}
+.logo-loc{font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--ink-faint);font-weight:500;letter-spacing:.05em;margin-top:2px;}
+.tab-group{display:flex;gap:2px;}
+.tab-btn{padding:7px 14px;border-radius:20px;font-size:12.5px;font-weight:600;transition:all .15s;color:var(--ink-faint);letter-spacing:.01em;}
+.tab-btn.active{background:var(--ink);color:var(--white);}
+
+/* PROGRESS */
+.progress-wrap{padding:24px 18px 6px;max-width:var(--content-w);margin:0 auto;}
+.progress-steps{display:flex;align-items:flex-start;}
+.p-step{display:flex;flex-direction:column;align-items:center;gap:7px;flex-shrink:0;width:74px;}
+.p-dot{width:8px;height:8px;border-radius:50%;background:var(--line);transition:all .2s;position:relative;}
+.p-dot.done{background:var(--slate);}
+.p-dot.active{background:var(--brass);}
+.p-dot.active::after{content:'';position:absolute;inset:-5px;border:1.5px solid var(--brass);border-radius:50%;}
+.p-lbl{font-family:'IBM Plex Mono',monospace;font-size:8.6px;font-weight:500;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.06em;text-align:center;line-height:1.35;white-space:pre-line;}
+.p-lbl.active{color:var(--ink);font-weight:600;}
+.p-line{flex:1;height:1px;background:var(--line);margin:3px -8px 0;}
+.p-line.done{background:var(--slate);}
+
+/* CARD */
+.card{background:var(--surface);border-radius:var(--r);border:1px solid var(--line-soft);overflow:hidden;margin-bottom:8px;}
+.section{padding:22px 0 0;}
+.sec-title{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.09em;margin-bottom:11px;}
+
+/* OBJEKTTYP GRID */
+.obj-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+.obj-card{background:var(--surface);border-radius:var(--r-s);padding:14px 12px;border:1px solid var(--line);transition:all .15s;text-align:left;cursor:pointer;width:100%;position:relative;}
+.obj-card:hover{border-color:var(--ink-faint);}
+.obj-card.sel{border-color:var(--ink);background:var(--ink);}
+.obj-card.sel .obj-lbl{color:var(--white);}
+.obj-card.sel .obj-desc{color:#B7BDBA;}
+.obj-card.sel .obj-icon-lg{color:var(--white);}
+.obj-icon-lg{display:block;margin-bottom:7px;color:var(--ink);}
+.obj-lbl{font-size:12.5px;font-weight:600;color:var(--ink);line-height:1.25;letter-spacing:-.01em;}
+.obj-desc{font-size:10px;color:var(--ink-faint);margin-top:2px;line-height:1.3;}
+.sel-check{position:absolute;top:10px;right:10px;width:16px;height:16px;border-radius:50%;background:var(--brass);color:var(--ink);font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;}
+
+/* VERIFIED SEAL - signature element */
+.seal{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--brass-tint);position:relative;flex-shrink:0;}
+.seal::before{content:'';position:absolute;inset:2px;border:1px dashed var(--brass);border-radius:50%;}
+.seal-check{font-size:9px;color:var(--brass-deep);font-weight:700;position:relative;}
+.seal-lg{width:30px;height:30px;}
+.seal-lg::before{border-width:1.2px;}
+.seal-lg .seal-check{font-size:13px;}
+
+/* OBJEKT ID CARD */
+.objekt-card{border:1px solid var(--line);background:var(--surface);border-radius:var(--r-s);padding:14px;display:flex;align-items:center;gap:13px;cursor:pointer;transition:all .15s;margin-bottom:8px;}
+.objekt-card:hover{border-color:var(--ink-faint);}
+.objekt-card.sel{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink);}
+.obj-id-badge{font-family:'IBM Plex Mono',monospace;background:var(--slate-tint);color:var(--slate-deep);border-radius:4px;padding:3px 7px;font-size:9px;font-weight:600;letter-spacing:.03em;white-space:nowrap;}
+.add-obj-btn{border:1px dashed var(--ink-faint);background:transparent;border-radius:var(--r-s);padding:15px;color:var(--ink);font-size:13px;font-weight:600;width:100%;text-align:center;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:7px;}
+.add-obj-btn:hover{background:var(--surface-sunk);border-color:var(--ink);}
+
+/* REINIGUNGSART */
+.ra-item{padding:14px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line-soft);transition:all .12s;cursor:pointer;}
+.ra-item:last-child{border-bottom:none;}
+.ra-item:hover{background:var(--surface-sunk);}
+.ra-item.sel{background:var(--ink);}
+.ra-item.sel .ra-txt{color:var(--white);font-weight:600;}
+.ra-txt{font-size:13.5px;color:var(--ink);transition:color .12s;}
+.ra-radio{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.ra-item.sel .ra-radio{border-color:var(--brass);}
+.ra-radio.on::after{content:'';width:6px;height:6px;background:var(--brass);border-radius:50%;}
+
+/* CHECKBOX */
+.cb-row{padding:12px 16px;display:flex;align-items:center;gap:11px;border-bottom:1px solid var(--line-soft);cursor:pointer;transition:background .1s;}
+.cb-row:last-child{border-bottom:none;}
+.cb-row:hover{background:var(--surface-sunk);}
+.cb-box{width:16px;height:16px;border-radius:3px;border:1.5px solid var(--line);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s;font-size:9px;font-weight:700;color:var(--white);}
+.cb-box.on{background:var(--ink);border-color:var(--ink);}
+.cb-lbl{font-size:13px;color:var(--ink);}
+.cb-lbl.on{font-weight:600;}
+
+/* SEGMENTED */
+.seg{display:flex;border:1px solid var(--ink);border-radius:var(--r-xs);overflow:hidden;margin-bottom:8px;}
+.seg-opt{flex:1;padding:8px 3px;text-align:center;font-size:11.5px;font-weight:600;color:var(--ink);transition:all .12s;cursor:pointer;background:none;border:none;border-right:1px solid var(--ink);}
+.seg-opt:last-child{border-right:none;}
+.seg-opt.on{background:var(--ink);color:var(--white);}
+
+/* STEPPER */
+.stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--r-xs);overflow:hidden;}
+.st-btn{width:44px;height:42px;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:400;color:var(--ink);background:none;border:none;cursor:pointer;transition:background .1s;}
+.st-btn:hover{background:var(--surface-sunk);}
+.st-val{flex:1;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:600;color:var(--ink);background:var(--surface);border-left:1px solid var(--line);border-right:1px solid var(--line);}
+
+/* TOGGLE */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line-soft);}
+.toggle-row:last-child{border-bottom:none;}
+.toggle-track{width:38px;height:22px;border-radius:11px;background:var(--line);position:relative;cursor:pointer;transition:background .2s;flex-shrink:0;}
+.toggle-track.on{background:var(--slate);}
+.toggle-thumb{width:18px;height:18px;border-radius:9px;background:var(--white);position:absolute;top:2px;left:2px;transition:transform .2s;box-shadow:0 1px 2px rgba(0,0,0,.2);}
+.toggle-track.on .toggle-thumb{transform:translateX(16px);}
+
+/* INPUT */
+.inp-wrap{margin-bottom:15px;}
+.inp-lbl{font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:600;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px;display:block;}
+.inp{width:100%;border:1px solid var(--line);border-radius:var(--r-xs);padding:11px 12px;font-size:14px;color:var(--ink);background:var(--surface);transition:border .15s;outline:none;}
+.inp:focus{border-color:var(--ink);}
+.inp::placeholder{color:var(--ink-faint);}
+textarea.inp{min-height:76px;resize:none;line-height:1.5;}
+/* Straße+Hausnr. nebeneinander bis hinunter zu sehr schmalen Screens (iPhone SE etc.);
+   eigenständige, gezielte Query — unabhängig von den min-width-Scopes aus Punkt I. */
+@media(max-width:359px){
+  .adr-row-strasse{flex-direction:column;gap:0;}
+  .adr-row-strasse>.inp-wrap{flex:none;}
+}
+
+/* BAUART / KEY OPTIONS */
+.bauart-opts{display:flex;gap:8px;}
+.bauart-opt{flex:1;border:1px solid var(--line);border-radius:var(--r-s);padding:10px 6px;text-align:center;cursor:pointer;transition:all .15s;font-size:12px;font-weight:600;color:var(--ink-faint);}
+.bauart-opt.sel{border-color:var(--ink);color:var(--ink);background:var(--surface-sunk);}
+.key-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.key-opt{border:1px solid var(--line);border-radius:var(--r-s);padding:14px 10px;text-align:center;cursor:pointer;transition:all .15s;}
+.key-opt.sel{border-color:var(--ink);background:var(--ink);}
+.key-icon{display:flex;justify-content:center;margin-bottom:5px;color:var(--ink);}
+.key-lbl{font-size:11px;font-weight:600;color:var(--ink-faint);}
+.key-opt.sel .key-lbl{color:var(--white);}
+.key-opt.sel .key-icon{color:var(--white);}
+
+/* SUMMARY */
+.sum-row{display:flex;justify-content:space-between;align-items:flex-start;padding:9px 16px;border-bottom:1px solid var(--line-soft);}
+.sum-row:last-child{border-bottom:none;}
+.sum-key{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink-faint);flex-shrink:0;margin-right:12px;text-transform:uppercase;letter-spacing:.03em;padding-top:1px;}
+.sum-val{font-size:12.5px;color:var(--ink);font-weight:600;text-align:right;}
+
+/* PAYMENT */
+.pay-opt{border:1px solid var(--line);border-radius:var(--r-s);padding:14px 15px;display:flex;align-items:center;gap:13px;cursor:pointer;transition:all .15s;margin-bottom:8px;background:var(--surface);}
+.pay-opt.sel{border-color:var(--ink);background:var(--surface-sunk);}
+.pay-icon{font-size:20px;width:34px;text-align:center;flex-shrink:0;}
+.pay-name{font-size:13px;font-weight:600;color:var(--ink);}
+.pay-sub{font-size:11px;color:var(--ink-faint);margin-top:1px;}
+.pay-radio{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line);margin-left:auto;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.pay-radio.on{border-color:var(--brass);}
+.pay-radio.on::after{content:'';width:6px;height:6px;background:var(--brass);border-radius:50%;}
+
+/* BUTTONS */
+.btn-p{background:var(--ink);color:var(--white);border-radius:var(--r-xs);padding:14px 20px;font-size:14.5px;font-weight:600;text-align:center;border:none;cursor:pointer;transition:all .15s;letter-spacing:.005em;}
+.btn-p:hover{background:var(--slate-deep);}
+.btn-p:active{transform:scale(.98);}
+.btn-p:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+.btn-p.brass{background:var(--brass-deep);}
+.btn-s{background:transparent;color:var(--ink);border:1px solid var(--ink);border-radius:var(--r-xs);padding:13px 20px;font-size:14.5px;font-weight:600;text-align:center;cursor:pointer;transition:all .15s;}
+.btn-s:hover{background:var(--surface-sunk);}
+.btn-ghost{color:var(--ink);font-size:13.5px;font-weight:600;padding:8px 0;background:none;border:none;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line);}
+
+/* BOTTOM BAR */
+.bottom-bar{position:fixed;bottom:0;left:0;right:0;background:rgba(251,251,248,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:13px 18px 26px;z-index:40;}
+.bottom-inner{max-width:var(--content-w);margin:0 auto;display:flex;gap:10px;align-items:center;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(28,35,33,.5);z-index:100;display:flex;align-items:flex-end;justify-content:center;}
+.modal-sheet{background:var(--surface);border-radius:20px 20px 0 0;width:100%;max-width:520px;max-height:93vh;display:flex;flex-direction:column;}
+.modal-handle{width:34px;height:3px;background:var(--line);border-radius:2px;margin:11px auto 0;flex-shrink:0;}
+.modal-head{padding:15px 20px 13px;border-bottom:1px solid var(--line-soft);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.modal-ttl{font-family:'Newsreader',serif;font-size:19px;font-weight:600;color:var(--ink);}
+.modal-close{width:26px;height:26px;border-radius:50%;background:var(--surface-sunk);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--ink-faint);border:none;cursor:pointer;}
+.modal-steps{display:flex;gap:4px;padding:11px 20px 0;flex-shrink:0;}
+.m-step{flex:1;height:2px;border-radius:1px;background:var(--line);transition:background .2s;}
+.m-step.on{background:var(--brass);}
+.modal-body{flex:1;overflow-y:auto;padding:20px 20px;}
+.modal-foot{padding:13px 20px 22px;border-top:1px solid var(--line-soft);flex-shrink:0;}
+
+/* CONFIRMATION */
+.confirm-wrap{padding:44px 24px;text-align:center;max-width:420px;margin:0 auto;}
+.confirm-seal{width:64px;height:64px;border-radius:50%;background:var(--surface);border:1.5px solid var(--brass);margin:0 auto 22px;display:flex;align-items:center;justify-content:center;position:relative;}
+.confirm-seal::before{content:'';position:absolute;inset:6px;border:1px dashed var(--brass);border-radius:50%;}
+.confirm-seal span{position:relative;font-size:24px;color:var(--brass-deep);}
+.booking-id-card{background:var(--surface-sunk);border:1px solid var(--line);border-radius:var(--r-s);padding:13px 26px;display:inline-block;margin:18px 0;}
+.booking-id-num{font-family:'IBM Plex Mono',monospace;font-size:17px;font-weight:600;color:var(--ink);letter-spacing:.04em;}
+
+/* TRACKING */
+.map-box{height:150px;background:linear-gradient(160deg,#DCE6E4,#CFDBD8 55%,#E4E9E7);position:relative;overflow:hidden;}
+.eta-col{flex:1;text-align:center;padding:13px 8px;}
+.eta-num{font-family:'Newsreader',serif;font-size:25px;font-weight:600;color:var(--ink);line-height:1;}
+.rating-pill{display:inline-flex;align-items:center;gap:4px;background:var(--brass-tint);border-radius:20px;padding:4px 10px;}
+
+/* FOTO */
+.foto-row{display:flex;gap:8px;margin-top:7px;}
+.foto-ph{width:66px;height:58px;border-radius:var(--r-xs);border:1px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;color:var(--ink-faint);cursor:pointer;transition:all .15s;background:var(--surface-sunk);}
+.foto-ph:hover{border-color:var(--ink);}
+.foto-ph span{font-size:8.5px;font-weight:600;color:var(--ink-faint);margin-top:2px;}
+
+/* INFO BOX */
+.info-box{background:var(--slate-tint);border-radius:var(--r-s);padding:12px 14px;display:flex;gap:10px;align-items:flex-start;margin-top:10px;}
+
+/* ANGEBOTSVERGLEICH */
+.angebot-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-s);padding:16px;margin-bottom:10px;}
+.rang-badge{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--brass-deep);background:var(--brass-tint);border-radius:4px;padding:2px 7px;}
+
+/* CHIP MULTI-SELECT (z.B. Einsatzgebiet-Stadtteile) */
+.chip-row{display:flex;flex-wrap:wrap;gap:7px;}
+.chip{border:1px solid var(--line);border-radius:20px;padding:7px 13px;font-size:12px;font-weight:600;color:var(--ink-faint);cursor:pointer;transition:all .15s;background:var(--surface);}
+.chip:hover{border-color:var(--ink-faint);}
+.chip.sel{background:var(--ink);border-color:var(--ink);color:var(--white);}
+
+/* LANDING PAGE */
+.role-card{background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r);padding:0;text-align:left;width:100%;display:block;cursor:pointer;transition:all .15s;margin-bottom:14px;overflow:hidden;}
+.role-card:hover{border-color:var(--ink);box-shadow:var(--shadow);}
+.role-card-img{width:100%;height:120px;object-fit:cover;display:block;}
+.role-card-body{padding:22px;}
+.logo-wrap.clickable{cursor:pointer;}
+.hero-wrap{position:relative;border-radius:var(--r);overflow:hidden;margin-bottom:34px;height:230px;display:flex;align-items:center;justify-content:center;}
+.hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.hero-overlay{position:absolute;inset:0;background:rgba(28,35,33,.42);}
+.hero-content{position:relative;text-align:center;padding:0 20px;}
+
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fade-up{animation:fadeUp .22s ease both;}
+.spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:var(--white);border-radius:50%;animation:spin .65s linear infinite;}
+@media(prefers-reduced-motion:reduce){.fade-up{animation:none;}.spinner{animation:spin 1.2s linear infinite;}}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+/* ── ICONS (Lucide, MIT-lizenziert, Pfade inline statt npm-Import) ───────────── */
+function Icon({size=19,children}){
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{display:'block',flexShrink:0}}>{children}</svg>;
+}
+const IconHome=p=><Icon {...p}><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></Icon>;
+/* Lucide führt "house" mit demselben Pfad wie "home" (kein eigenständiges Icon) —
+   für die Wohnung (einzelne Einheit statt freistehendem Haus) daher stattdessen
+   eine Tür verwenden, klar unterscheidbar vom Haus-Icon bei "efh". */
+const IconDoorClosed=p=><Icon {...p}><path d="M10 12h.01"/><path d="M18 20V6a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v14"/><path d="M2 20h20"/></Icon>;
+const IconBuilding2=p=><Icon {...p}><path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/></Icon>;
+const IconBriefcase=p=><Icon {...p}><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></Icon>;
+const IconStethoscope=p=><Icon {...p}><path d="M11 2v2"/><path d="M5 2v2"/><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/></Icon>;
+const IconKeyRound=p=><Icon {...p}><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></Icon>;
+const IconWarehouse=p=><Icon {...p}><path d="M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11"/><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.132-1.803l7.95-3.974a2 2 0 0 1 1.837 0l7.948 3.974A2 2 0 0 1 22 8z"/><path d="M6 13h12"/><path d="M6 17h12"/></Icon>;
+const IconHash=p=><Icon {...p}><line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/></Icon>;
+const IconPackage=p=><Icon {...p}><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/></Icon>;
+const IconSmartphone=p=><Icon {...p}><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></Icon>;
+const IconCamera=p=><Icon {...p}><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></Icon>;
+const IconLandmark=p=><Icon {...p}><path d="M10 18v-7"/><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/></Icon>;
+const IconCreditCard=p=><Icon {...p}><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></Icon>;
+const IconLock=p=><Icon {...p}><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></Icon>;
+const IconLockOpen=p=><Icon {...p}><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></Icon>;
+const IconTruck=p=><Icon {...p}><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></Icon>;
+const IconUser=p=><Icon {...p}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></Icon>;
+
+/* ── DATA ───────────────────────────────────────────────────────────────────── */
+const OBJTYPEN = [
+  { id:'wohnung', label:'Wohnung',               icon:IconDoorClosed,desc:'Miet- oder Eigentumswohnung' },
+  { id:'efh',     label:'Einfamilienhaus',        icon:IconHome,     desc:'Freistehendes Haus' },
+  { id:'mfh',     label:'Mehrfamilienhaus',       icon:IconBuilding2,desc:'Mehrere Einheiten' },
+  { id:'buero',   label:'Büro / Gewerbe',         icon:IconBriefcase,desc:'Büro oder Gewerberaum' },
+  { id:'praxis',  label:'Praxis',                 icon:IconStethoscope,desc:'Arzt- oder Zahnarztpraxis' },
+  { id:'airbnb',  label:'AirBnB / Ferienwohnung', icon:IconKeyRound, desc:'Kurzzeitvermietung' },
+  { id:'lager',   label:'Lager / Halle',          icon:IconWarehouse,desc:'Lagerhalle oder Produktion' },
+];
+
+/* Für die Auftrags-Detailansicht (Punkt Z) — gleiche 5 Optionen wie im Objektprofil-
+   Zugang-Schritt (Punkt O), hier als Lookup statt erneuter Auswahl-UI. */
+const ZUGANGSART_INFO = {
+  schluessel:{icon:IconKeyRound, label:'Schlüssel'},
+  code:{icon:IconHash, label:'Zahlencode'},
+  box:{icon:IconPackage, label:'Schlüsselbox'},
+  smart:{icon:IconSmartphone, label:'Smart Lock'},
+  vorOrt:{icon:IconUser, label:'Kunde vor Ort'},
+};
+const VOR_ORT_MUSTER_LABEL = { einmalig:'Einmalig', immer:'Immer', tagesabhaengig:'Tagesabhängig' };
+
+const REINIGUNGEN = {
+  wohnung: ['Grundreinigung','Intensivreinigung / Deep Clean','Regelmäßige Reinigung','Endreinigung bei Auszug','Nur Staubsaugen','Nur Wischen'],
+  efh:     ['Grundreinigung','Intensivreinigung / Deep Clean','Regelmäßige Reinigung','Endreinigung bei Auszug','Nur Staubsaugen','Nur Wischen'],
+  mfh:     ['Treppenhausreinigung','Gemeinschaftsflächen','Kellergang reinigen','Tiefgarage reinigen','Müllraum reinigen','Komplettbetreuung Außenanlagen'],
+  buero:   ['Büroreinigung täglich','Büroreinigung wöchentlich','Grundreinigung (einmalig)','Sanitäranlagen reinigen','Unterhaltsreinigung'],
+  praxis:  ['Praxisreinigung Standard','Hygienische Desinfektion','Unterhaltsreinigung täglich','Grundreinigung (einmalig)'],
+  airbnb:  ['Turnover-Reinigung (zwischen Gästen)','Tiefenreinigung','Endreinigung Saisonende'],
+  lager:   ['Grundreinigung','Regelmäßige Unterhaltsreinigung','Industriereinigung'],
+};
+
+const ZUSATZ_ALLG = [
+  'Backofen reinigen','Kühlschrank reinigen','Abzugshaube reinigen','Schränke von innen',
+  'Küche komplett','Badezimmer Tiefenreinigung','Kalkentfernung Armaturen & Fliesen',
+  'Fenster innen','Fenster außen','Balkon / Terrasse','Teppiche reinigen',
+  'Waschmaschine / Trockner reinigen','Keller reinigen','Garage reinigen',
+  'Geschirr spülen','Müll rausstellen',
+];
+const ZUSATZ_AIR = [
+  'Bettwäsche & Handtücher wechseln','Betten frisch beziehen','Check-in vorbereiten','Willkommenskorb vorbereiten',
+];
+const ZUSATZ_MFH = ['Fenster innen','Fenster außen','Teppiche reinigen','Müll rausstellen','Keller reinigen','Garage reinigen'];
+const ZUSATZ_BUERO = ['Kühlschrank reinigen','Küche komplett','Geschirr spülen','Fenster innen','Fenster außen','Teppiche reinigen','Kalkentfernung Armaturen & Fliesen','Müll rausstellen'];
+const ZUSATZ_PRAXIS = ['Kalkentfernung Armaturen & Fliesen','Fenster innen','Fenster außen','Geschirr spülen','Müll rausstellen'];
+const ZUSATZ_LAGER = ['Fenster innen','Fenster außen','Müll rausstellen'];
+/* Objekttyp → passende Zusatzleistungsliste — global statt in App() lokal, da
+   Punkt T (automatische Zusatzleistungs-Vorschläge bei Angebotserstellung) sie
+   auch aus dem Partner-Dashboard heraus braucht. */
+const ZUSATZ_JE_TYP={wohnung:ZUSATZ_ALLG,efh:ZUSATZ_ALLG,mfh:ZUSATZ_MFH,buero:ZUSATZ_BUERO,praxis:ZUSATZ_PRAXIS,lager:ZUSATZ_LAGER,airbnb:[...ZUSATZ_ALLG,...ZUSATZ_AIR]};
+
+/* Demo-Angebote — feste Beispielwerte, keine echten Betriebe */
+const DEMO_ANGEBOTE = [
+  { id:'a1', firma:'Kristall Gebäudeservice', rang:'Kristallklar', sterne:4.8, bewertungen:203, preis:158, reaktion:'Antwortet meist in 1 Std.' },
+  { id:'a2', firma:'Blitzblank GmbH',          rang:'Gold',         sterne:4.6, bewertungen:89,  preis:142, reaktion:'Antwortet meist in 2 Std.' },
+  { id:'a3', firma:'Rein & Ordentlich GbR',    rang:'Silber',       sterne:4.3, bewertungen:34,  preis:119, reaktion:'Antwortet meist in 4 Std.' },
+];
+
+/* Kundenseite "Mein Auftrag" — mehrere Demo-Aufträge statt nur einem aktiven */
+const DEMO_MEINE_AUFTRAEGE = [
+  { id:'WUE-2026-7231', leistung:'Grundreinigung', objekt:'Wohnung, Frauenland', objekttyp:'wohnung', datum:'Heute, 14:00 Uhr', wert:158, adresse:{street:'Ludwigstraße',houseNumber:'8',postalCode:'97070',city:'Würzburg',district:'Frauenland'}, status:'unterwegs', angebot:DEMO_ANGEBOTE[0], zusatzleistungen:['Backofen reinigen','Fenster innen'], zugangsart:{typ:'smart'} },
+  { id:'WUE-2026-6890', leistung:'Fensterreinigung', objekt:'Wohnung, Frauenland', objekttyp:'wohnung', datum:'15. Aug, 10:00 Uhr', wert:96, adresse:{street:'Ludwigstraße',houseNumber:'8',postalCode:'97070',city:'Würzburg',district:'Frauenland'}, status:'geplant', angebot:DEMO_ANGEBOTE[1], zusatzleistungen:['Fenster außen'], zugangsart:{typ:'code'} },
+  { id:'WUE-2026-5502', leistung:'Endreinigung bei Auszug', objekt:'Wohnung, Sanderau', objekttyp:'wohnung', datum:'2. Aug, 09:00 Uhr', wert:210, adresse:{street:'Sanderauer Straße',houseNumber:'14',postalCode:'97072',city:'Würzburg',district:'Sanderau'}, status:'abgeschlossen', angebot:DEMO_ANGEBOTE[2], zusatzleistungen:['Backofen reinigen','Kühlschrank reinigen','Fenster innen','Fenster außen'], zugangsart:{typ:'schluessel'} },
+];
+const MEIN_AUFTRAG_STATUS_MAP = {
+  unterwegs:{ label:'Profi ist unterwegs', farbe:'var(--brass)', textfarbe:'var(--brass-deep)' },
+  geplant:{ label:'Termin geplant', farbe:'var(--slate)', textfarbe:'var(--slate-deep)' },
+  abgeschlossen:{ label:'Abgeschlossen', farbe:'var(--line)', textfarbe:'var(--ink-faint)' },
+};
+
+/* Partner-Dashboard: fiktive Perspektive von "Blitzblank GmbH" — bewusst kein 4. Name */
+const DEMO_PARTNER = DEMO_ANGEBOTE[1];
+const DEMO_ANFRAGEN = [
+  { id:'r1', leistung:'Treppenhausreinigung', objekt:'Mehrfamilienhaus, Sanderau', objekttyp:'mfh', flaeche:'220 m²', adresseVoll:{street:'Sanderauer Straße',houseNumber:'14',postalCode:'97072',city:'Würzburg',district:'Sanderau'}, wert:145 },
+  { id:'r2', leistung:'Büroreinigung wöchentlich', objekt:'Büro / Gewerbe, Altstadt', objekttyp:'buero', flaeche:'140 m²', adresseVoll:{street:'Domstraße',houseNumber:'22',postalCode:'97070',city:'Würzburg',district:'Altstadt'}, wert:168 },
+];
+const DEMO_AUFTRAEGE = [
+  { id:'WUE-2026-0417', leistung:'Grundreinigung', objekt:'Wohnung, Frauenland', objekttyp:'wohnung', datum:'12. Aug, 14:00 Uhr', adresse:{street:'Ludwigstraße',houseNumber:'8',postalCode:'97070',city:'Würzburg',district:'Frauenland'}, wert:132, zusatzleistungen:['Backofen reinigen','Fenster innen'], zugangsart:{typ:'vorOrt',vorOrtMuster:'tagesabhaengig',vorOrtTage:['Mo','Mi','Fr']} },
+];
+const RANG_STUFEN = ['Bronze','Silber','Gold','Kristallklar','Diamantrein'];
+const RANG_SCHWELLEN = [
+  null,
+  { name:'Silber', auftraege:10, sterne:'3,8' },
+  { name:'Gold', auftraege:25, sterne:'4,1' },
+  { name:'Kristallklar', auftraege:50, sterne:'4,4' },
+  { name:'Diamantrein', auftraege:100, sterne:'4,7' },
+];
+
+/* ── PARTNER-DASHBOARD-AUSBAU (Punkt T) — zusätzliche Demo-Daten ─────────────── */
+/* Firmenklasse getrennt vom kundensichtbaren Rang (siehe PROGRESS.md — Firmenklasse
+   bleibt intern, Rang ist kundensichtbar). Blitzblank GmbH: Etabliert, auf dem Weg
+   zu Partner Pro. */
+const DEMO_PARTNER_STATS = {
+  mitarbeiterzahl: 6,
+  firmenklasse: 'Etabliert',
+  naechsteKlasse: 'Partner Pro',
+  gebuehrAktuell: 12,
+  gebuehrNaechsteVon: 8,
+  gebuehrNaechsteBis: 10,
+  umsatzCapProzent: 52,
+  auftraegeGesamt12M: 43,
+  reaktionszeitStunden: '1,4',
+  sevDeskVerbunden: true,
+};
+/* Ø-Bewertung der letzten 12 Monate, für die Sparkline */
+const DEMO_BEWERTUNGSVERLAUF = [4.3,4.4,4.5,4.4,4.5,4.6,4.7,4.6,4.6,4.5,4.6,4.6];
+const DEMO_PAYOUTS = [
+  { datum:'5. Aug 2026', betrag:612, ref:'po_9f21a' },
+  { datum:'22. Jul 2026', betrag:438, ref:'po_8e04c' },
+  { datum:'8. Jul 2026', betrag:596, ref:'po_7c883' },
+  { datum:'24. Jun 2026', betrag:224, ref:'po_6b119' },
+];
+const DEMO_CREW = [
+  { name:'Ana T.', rolle:'Teamleitung' },
+  { name:'Milan K.', rolle:'Reinigungskraft' },
+  { name:'Sara P.', rolle:'Reinigungskraft' },
+];
+const DEMO_PORTFOLIO_FOTOS = [
+  'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=400&q=80',
+  'https://images.unsplash.com/photo-1527515637462-cff94eecc1ac?auto=format&fit=crop&w=400&q=80',
+  'https://images.unsplash.com/photo-1585421514738-01798e348b17?auto=format&fit=crop&w=400&q=80',
+];
+
+/* Hausverwaltungs-Portfolio: fiktive Perspektive "Musterverwaltung Würzburg" */
+const DEMO_PORTFOLIO = [
+  { id:'WUE-2026-0101', bezeichnung:'MFH Sanderauer Straße 14', typ:'mfh', flaeche:220, bauart:'Altbau', status:'laeuft', rahmenvertrag:true,
+    verlauf:[
+      {datum:'2. Juli 2026',leistung:'Treppenhausreinigung',firma:'Kristall Gebäudeservice',sterne:4.8,preis:96},
+      {datum:'4. Juni 2026',leistung:'Fensterreinigung',firma:'Blitzblank GmbH',sterne:4.6,preis:78},
+    ] },
+  { id:'WUE-2026-0102', bezeichnung:'MFH Frankenstraße 9',       typ:'mfh', flaeche:340, bauart:'Neubau', status:'abgeschlossen', rahmenvertrag:true,
+    verlauf:[
+      {datum:'28. Juli 2026',leistung:'Grundreinigung',firma:'Blitzblank GmbH',sterne:5.0,preis:210},
+      {datum:'30. Juni 2026',leistung:'Treppenhausreinigung',firma:'Kristall Gebäudeservice',sterne:4.9,preis:112},
+    ] },
+  { id:'WUE-2026-0103', bezeichnung:'MFH Röntgenring 22',        typ:'mfh', flaeche:180, bauart:'Altbau', status:'kein', rahmenvertrag:false,
+    verlauf:[
+      {datum:'15. Mai 2026',leistung:'Winterdienst',firma:'Rein & Ordentlich GbR',sterne:4.5,preis:85},
+      {datum:'2. April 2026',leistung:'Treppenhausreinigung',firma:'Rein & Ordentlich GbR',sterne:4.7,preis:99},
+    ] },
+  /* AirBnB-Objekt im Hausverwaltungs-Portfolio — für Punkt U (Turnover-Kalender).
+     Bewusst als normales Portfolio-Objekt, keine neue Objektart nötig. */
+  { id:'WUE-2026-0104', bezeichnung:'AirBnB Zeller Straße 5',    typ:'airbnb', flaeche:58, bauart:'Altbau', status:'laeuft', rahmenvertrag:false,
+    verlauf:[
+      {datum:'28. Juli 2026',leistung:'Turnover-Reinigung',firma:'Kristall Gebäudeservice',sterne:4.9,preis:64},
+      {datum:'21. Juli 2026',leistung:'Turnover-Reinigung',firma:'Kristall Gebäudeservice',sterne:4.8,preis:64},
+    ] },
+];
+const STATUS_MAP = {
+  kein:{ label:'Kein aktiver Auftrag', farbe:'var(--line)', textfarbe:'var(--ink-faint)' },
+  laeuft:{ label:'Auftrag läuft', farbe:'var(--brass)', textfarbe:'var(--brass-deep)' },
+  abgeschlossen:{ label:'Kürzlich abgeschlossen', farbe:'var(--slate)', textfarbe:'var(--slate-deep)' },
+};
+
+/* ── HAUSVERWALTUNGS-DASHBOARD-AUSBAU (Punkt U) — zusätzliche Demo-Daten ─────── */
+const DEMO_RAHMENVERTRAEGE = {
+  'WUE-2026-0101': { beginn:'1. Januar 2026', laufzeit:'12 Monate, danach automatische Verlängerung um jeweils 6 Monate', kuendigung:'3 Monate zum Laufzeitende', rhythmus:'Wöchentliche Treppenhausreinigung + anlassbezogene Sonderreinigung', konditionen:'Servicegebühr richtet sich nach der Firmenklasse des jeweils beauftragten Betriebs', dokument:'Rahmenvertrag_Sanderauer-Str-14.pdf' },
+  'WUE-2026-0102': { beginn:'15. März 2026', laufzeit:'24 Monate', kuendigung:'6 Monate zum Laufzeitende', rhythmus:'Monatliche Grundreinigung der Gemeinschaftsflächen', konditionen:'Servicegebühr richtet sich nach der Firmenklasse des jeweils beauftragten Betriebs', dokument:'Rahmenvertrag_Frankenstr-9.pdf' },
+};
+const DEMO_DOKUMENTE = {
+  'WUE-2026-0101': [ {name:'Rahmenvertrag_Sanderauer-Str-14.pdf', typ:'Rahmenvertrag', datum:'1. Jan 2026'}, {name:'Versicherungsnachweis_2026.pdf', typ:'Versicherungsnachweis', datum:'12. Jan 2026'} ],
+  'WUE-2026-0102': [ {name:'Rahmenvertrag_Frankenstr-9.pdf', typ:'Rahmenvertrag', datum:'15. März 2026'}, {name:'Versicherungsnachweis_2026.pdf', typ:'Versicherungsnachweis', datum:'20. März 2026'} ],
+  'WUE-2026-0103': [ {name:'Versicherungsnachweis_2026.pdf', typ:'Versicherungsnachweis', datum:'3. Feb 2026'} ],
+  'WUE-2026-0104': [ {name:'Versicherungsnachweis_2026.pdf', typ:'Versicherungsnachweis', datum:'9. Feb 2026'} ],
+};
+const DEMO_AIRBNB_TURNOVER = [
+  { tag:11, typ:'checkout' }, { tag:11, typ:'reinigung' }, { tag:11, typ:'checkin' },
+  { tag:15, typ:'checkout' }, { tag:15, typ:'reinigung' },
+  { tag:16, typ:'checkin' },
+  { tag:19, typ:'checkout' }, { tag:19, typ:'reinigung' }, { tag:19, typ:'checkin' },
+  { tag:24, typ:'checkout' }, { tag:24, typ:'reinigung' }, { tag:24, typ:'checkin' },
+  { tag:29, typ:'checkout' }, { tag:29, typ:'reinigung' },
+];
+const TURNOVER_FARBE = { checkout:'var(--red)', reinigung:'var(--brass)', checkin:'var(--slate)' };
+const TURNOVER_LABEL = { checkout:'Check-out', reinigung:'Turnover-Reinigung', checkin:'Check-in' };
+const DEMO_ANSPRECHPARTNER = [
+  { name:'Julia Hoffmann', email:'j.hoffmann@musterverwaltung-wue.de', rolle:'Admin' },
+  { name:'Tom Reinisch', email:'t.reinisch@musterverwaltung-wue.de', rolle:'Bearbeiter' },
+  { name:'Petra Diehl', email:'p.diehl@musterverwaltung-wue.de', rolle:'Nur Ansicht' },
+];
+const ANSPRECHPARTNER_RECHTE = {
+  'Admin':'Voller Zugriff, inkl. Verträge, Zahlungen, Nutzerverwaltung',
+  'Bearbeiter':'Kann Buchungen anlegen und Objekte verwalten, keine Vertrags-/Zahlungsdaten',
+  'Nur Ansicht':'Kann Portfolio und Berichte einsehen, keine Änderungen',
+};
+const DEMO_ESKALATIONEN = [
+  { id:'ESK-118', objekt:'MFH Sanderauer Straße 14', betrieb:'Rein & Ordentlich GbR', datum:'3. Juni 2026', kategorie:'Qualität', status:'geklaert', beschreibung:'Treppenhaus nach Reinigung noch sichtbar verschmutzt, Nachreinigung am Folgetag durchgeführt.' },
+  { id:'ESK-104', objekt:'MFH Röntgenring 22', betrieb:'Rein & Ordentlich GbR', datum:'22. April 2026', kategorie:'Termin', status:'geklaert', beschreibung:'Verspätung von 90 Minuten ohne Vorabinfo, Betrieb hat sich entschuldigt und Gutschrift angeboten.' },
+  { id:'ESK-097', objekt:'MFH Frankenstraße 9', betrieb:'Blitzblank GmbH', datum:'2. März 2026', kategorie:'Sonstiges', status:'offen', beschreibung:'Rückfrage zur Rechnungsposition „Sonderreinigung Keller", noch keine Rückmeldung vom Betrieb.' },
+];
+const ESKALATION_STATUS = {
+  offen:{ label:'Offen', farbe:'var(--brass)', textfarbe:'var(--brass-deep)' },
+  geklaert:{ label:'Geklärt', farbe:'var(--slate)', textfarbe:'var(--slate-deep)' },
+};
+/* Monatliche Gesamtkosten über alle Objekte — für Kostenübersicht + Vormonatsvergleich */
+const DEMO_KOSTEN_MONATE = [
+  { label:'Mär', value:612 }, { label:'Apr', value:540 }, { label:'Mai', value:705 },
+  { label:'Jun', value:668 }, { label:'Jul', value:742 }, { label:'Aug', value:398 },
+];
+
+/* ── SMALL COMPONENTS ───────────────────────────────────────────────────────── */
+function Seal({size}){
+  return <div className={`seal ${size==='lg'?'seal-lg':''}`}><span className="seal-check">✓</span></div>;
+}
+function Toggle({val,set}){
+  return <div className={`toggle-track ${val?'on':''}`} onClick={()=>set(!val)}><div className="toggle-thumb"/></div>;
+}
+function Stepper({val,set,min=1,max=10}){
+  return (
+    <div className="stepper">
+      <button className="st-btn" onClick={()=>set(Math.max(min,val-1))}>−</button>
+      <div className="st-val">{val}</div>
+      <button className="st-btn" onClick={()=>set(Math.min(max,val+1))}>+</button>
+    </div>
+  );
+}
+function Seg({opts,val,set}){
+  return (
+    <div className="seg">
+      {opts.map(o=><button key={o.v} className={`seg-opt ${val===o.v?'on':''}`} onClick={()=>set(o.v)}>{o.l}</button>)}
+    </div>
+  );
+}
+
+/* ── GRAFIK-GRUNDBAUSTEINE (Punkt T/U) ────────────────────────────────────────
+   Bewusst kein Chart-Framework — eigenständige inline-SVG, nur bestehende
+   Design-Token-Farben, im Siegel-Stil (gestrichelter Kreis) für den Ring. */
+function ProgressRing({percent,size=76,strokeWidth=6,label,sublabel,color='var(--brass)'}){
+  const r=(size-strokeWidth)/2;
+  const c=2*Math.PI*r;
+  const clamped=Math.max(0,Math.min(100,percent));
+  const offset=c*(1-clamped/100);
+  return (
+    <div style={{display:'flex',alignItems:'center',gap:15}}>
+      <div style={{position:'relative',width:size,height:size,flexShrink:0}}>
+        <svg width={size} height={size} style={{transform:'rotate(-90deg)',display:'block'}}>
+          <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="var(--line)" strokeWidth={strokeWidth}/>
+          <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={color} strokeWidth={strokeWidth} strokeDasharray={c} strokeDashoffset={offset} strokeLinecap="round" style={{transition:'stroke-dashoffset .4s ease'}}/>
+        </svg>
+        <div style={{position:'absolute',inset:0,display:'flex',alignItems:'center',justifyContent:'center'}}>
+          <div className="disp" style={{fontSize:size*0.23,fontWeight:600,color:'var(--ink)',lineHeight:1}}>{Math.round(clamped)}%</div>
+        </div>
+      </div>
+      {(label||sublabel)&&<div style={{flex:1,minWidth:0}}>
+        {label&&<div style={{fontSize:13,fontWeight:600,color:'var(--ink)',marginBottom:3}}>{label}</div>}
+        {sublabel&&<div style={{fontSize:11.5,color:'var(--ink-faint)',lineHeight:1.5}}>{sublabel}</div>}
+      </div>}
+    </div>
+  );
+}
+function Sparkline({data,width=112,height=34,color='var(--brass)'}){
+  const min=Math.min(...data),max=Math.max(...data);
+  const range=(max-min)||1;
+  const pt=(v,i)=>[ (i/(data.length-1))*width, height-((v-min)/range)*height ];
+  const pts=data.map((v,i)=>pt(v,i).join(',')).join(' ');
+  const [lastX,lastY]=pt(data[data.length-1],data.length-1);
+  return (
+    <svg width={width} height={height} style={{display:'block'}}>
+      <polyline points={pts} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      <circle cx={lastX} cy={lastY} r="2.6" fill={color}/>
+    </svg>
+  );
+}
+function BarChart({data,width=280,height=100,color='var(--slate)',compareColor='var(--line)'}){
+  const max=Math.max(...data.map(d=>Math.max(d.value,d.compare||0)),1);
+  const bw=width/data.length;
+  const barW=Math.min(22,bw*0.34);
+  return (
+    <svg width={width} height={height+20} style={{display:'block',maxWidth:'100%'}} viewBox={`0 0 ${width} ${height+20}`}>
+      {data.map((d,i)=>{
+        const cx=i*bw+bw/2;
+        const h=(d.value/max)*height;
+        const hc=d.compare!=null?(d.compare/max)*height:0;
+        const hasCompare=d.compare!=null;
+        return (
+          <g key={i}>
+            {hasCompare&&<rect x={cx-barW-2} y={height-hc} width={barW} height={hc} fill={compareColor} rx="2"/>}
+            <rect x={hasCompare?cx+2:cx-barW/2} y={height-h} width={barW} height={Math.max(h,1)} fill={color} rx="2"/>
+            <text x={cx} y={height+14} textAnchor="middle" fontSize="9" fill="var(--ink-faint)" fontFamily="'IBM Plex Mono',monospace">{d.label}</text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+function CapBar({percent,warnFrom=60,dangerFrom=70}){
+  const clamped=Math.max(0,Math.min(100,percent));
+  const color=clamped>=dangerFrom?'var(--red)':clamped>=warnFrom?'var(--brass)':'var(--slate)';
+  return (
+    <div style={{position:'relative',height:10,borderRadius:6,background:'var(--surface-sunk)',overflow:'hidden'}}>
+      <div style={{position:'absolute',left:`${warnFrom}%`,top:0,bottom:0,width:`${dangerFrom-warnFrom}%`,background:'var(--brass-tint)'}}/>
+      <div style={{position:'absolute',left:`${dangerFrom}%`,top:0,bottom:0,right:0,background:'var(--red-tint)'}}/>
+      <div style={{position:'absolute',left:0,top:0,bottom:0,width:`${clamped}%`,background:color,borderRadius:6,transition:'width .3s'}}/>
+    </div>
+  );
+}
+/* Kompakte KPI-Kachel — für Reaktionszeit, sevDesk-Status etc. */
+function StatTile({label,value,sub,children}){
+  return (
+    <div style={{background:'var(--surface)',border:'1px solid var(--line-soft)',borderRadius:'var(--r-s)',padding:'14px 15px',flex:1,minWidth:0}}>
+      <div style={{fontFamily:"'IBM Plex Mono',monospace",fontSize:9,fontWeight:600,color:'var(--ink-faint)',textTransform:'uppercase',letterSpacing:'.05em',marginBottom:7}}>{label}</div>
+      {value&&<div className="disp" style={{fontSize:21,fontWeight:600,color:'var(--ink)',lineHeight:1}}>{value}</div>}
+      {children}
+      {sub&&<div style={{fontSize:10.5,color:'var(--ink-faint)',marginTop:5,lineHeight:1.4}}>{sub}</div>}
+    </div>
+  );
+}
+
+const WOCHENTAGE=['Mo','Di','Mi','Do','Fr','Sa','So'];
+
+/* ── STRUKTURIERTE ADRESSERFASSUNG (kein Geocoding) ──────────────────────────── */
+const STADTTEILE=['Altstadt','Zellerau','Dürrbachtal','Grombühl','Lindleinsmühle','Frauenland','Sanderau','Heidingsfeld','Heuchelhof','Steinbachtal','Versbach','Lengfeld','Rottenbauer'];
+/* Pilotstädte — Array statt Hardcoding, da planmäßig auf Ochsenfurt/Kitzingen/
+   Schweinfurt und weitere Frankenstädte erweitert wird. */
+const ORTE=['Würzburg'];
+/* latitude/longitude/formattedAddress: optionale Vorbereitung für eine spätere
+   echte Geocoding-API — bleiben im Prototyp ungenutzt, keine neue API angebunden. */
+const ADRESSE_LEER={street:'',houseNumber:'',postalCode:'',city:'Würzburg',district:'',latitude:null,longitude:null,formattedAddress:null};
+
+function adresseVollstaendig(a){
+  if(!(a&&a.street&&a.houseNumber&&a.postalCode&&a.postalCode.length===5&&a.city))return false;
+  /* Stadtteil ist nur innerhalb Würzburgs Pflicht (dort per Dropdown mit echten
+     Bezirken); bei künftigen weiteren Orten ist das Freitextfeld optional. */
+  return a.city==='Würzburg' ? !!a.district : true;
+}
+/* Kompakte Einzeiler-Fassung für enge Kontexte (z.B. Objekt-Liste) */
+function adresseKompakt(a){
+  if(!adresseVollstaendig(a))return null;
+  const teile=[`${a.street} ${a.houseNumber}`,`${a.postalCode} ${a.city}`];
+  if(a.district)teile.push(a.district);
+  return teile.join(' · ');
+}
+/* Gemeinsame 3-zeilige Blockdarstellung — überall dort verwenden, wo eine Adresse
+   angezeigt wird, statt die fünf Felder roh aufzulisten. */
+function AdresseBlock({adresse,style}){
+  if(!adresseVollstaendig(adresse))return <span style={{color:'var(--ink-faint)'}}>—</span>;
+  return (
+    <div style={{lineHeight:1.5,...style}}>
+      <div>{adresse.street} {adresse.houseNumber}</div>
+      <div>{adresse.postalCode} {adresse.city}</div>
+      {adresse.district&&<div>{adresse.district}</div>}
+    </div>
+  );
+}
+
+function AdresseFelder({adresse,onChange}){
+  const u=(k,v)=>onChange({...adresse,[k]:v});
+  const vollstaendig=adresseVollstaendig(adresse);
+  return (
+    <div>
+      <div className="adr-row-strasse" style={{display:'flex',gap:10}}>
+        <div className="inp-wrap" style={{flex:2}}>
+          <label className="inp-lbl">Straße</label>
+          <input className="inp" placeholder="z.B. Domstraße" value={adresse.street} onChange={e=>u('street',e.target.value)}/>
+        </div>
+        <div className="inp-wrap" style={{flex:1}}>
+          <label className="inp-lbl">Hausnr.</label>
+          <input className="inp" placeholder="10" value={adresse.houseNumber} onChange={e=>u('houseNumber',e.target.value)}/>
+        </div>
+      </div>
+      <div style={{display:'flex',gap:10}}>
+        <div className="inp-wrap" style={{flex:1}}>
+          <label className="inp-lbl">PLZ</label>
+          <input className="inp" placeholder="97070" inputMode="numeric" maxLength={5} value={adresse.postalCode} onChange={e=>u('postalCode',e.target.value.replace(/\D/g,'').slice(0,5))}/>
+        </div>
+        <div className="inp-wrap" style={{flex:2}}>
+          <label className="inp-lbl">Ort</label>
+          <select className="inp" value={adresse.city} onChange={e=>onChange({...adresse,city:e.target.value,district:e.target.value===adresse.city?adresse.district:''})}>
+            {ORTE.map(o=><option key={o} value={o}>{o}</option>)}
+          </select>
+        </div>
+      </div>
+      <div className="inp-wrap" style={{marginBottom:vollstaendig?12:0}}>
+        <label className="inp-lbl">Stadtteil{adresse.city!=='Würzburg'&&' / Ortsteil (optional)'}</label>
+        {adresse.city==='Würzburg'?(
+          <select className="inp" value={adresse.district} onChange={e=>u('district',e.target.value)}>
+            <option value="">Bitte wählen…</option>
+            {STADTTEILE.map(s=><option key={s} value={s}>{s}</option>)}
+          </select>
+        ):(
+          <input className="inp" placeholder="z.B. Ortsteilname" value={adresse.district} onChange={e=>u('district',e.target.value)}/>
+        )}
+      </div>
+      {vollstaendig&&(
+        <div style={{background:'var(--surface-sunk)',borderRadius:'var(--r-s)',padding:'12px 14px',fontSize:12.5,color:'var(--ink)'}}>
+          <AdresseBlock adresse={adresse}/>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ── PROGRESS BAR ───────────────────────────────────────────────────────────── */
+function ProgressBar({step}){
+  const steps=[{n:1,l:'Objekt &\nService'},{n:2,l:'Termin &\nDetails'},{n:3,l:'Zusatz-\nleistungen'},{n:4,l:'Zahlung'}];
+  const cur=typeof step==='number'?step:5;
+  return (
+    <div className="progress-wrap">
+      <div className="progress-steps">
+        {steps.map((s,i)=>(
+          <React.Fragment key={s.n}>
+            <div className="p-step">
+              <div className={`p-dot${cur>s.n?' done':cur===s.n?' active':''}`}/>
+              <div className={`p-lbl${cur===s.n?' active':''}`}>{s.l}</div>
+            </div>
+            {i<3&&<div className={`p-line${cur>s.n?' done':''}`}/>}
+          </React.Fragment>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ── OBJEKTPROFIL MODAL ─────────────────────────────────────────────────────── */
+function ObjektModal({onClose, onSave, preTyp}){
+  const [ms,setMs]=useState(1);
+  const [d,setD]=useState({
+    bezeichnung:'',adresse:{...ADRESSE_LEER},objekttyp:preTyp||'',bauart:'',baujahr:'',
+    flaeche:'',etagen:1,keller:false,dg:false,wohneinheiten:'',eingaenge:'',aufzug:false,tiefgarage:false,
+    schluessel:'',zugangscode:'',vorOrtMuster:'',vorOrtTage:[],
+    haustiere:false,haustierart:'',allergien:false,allergienDetail:'',
+    empfindlicheBoden:false,bodenDetail:'',hinweise:'',
+  });
+  const u=(k,v)=>setD(p=>({...p,[k]:v}));
+  const toggleVorOrtTag=t=>setD(p=>({...p,vorOrtTage:p.vorOrtTage.includes(t)?p.vorOrtTage.filter(x=>x!==t):[...p.vorOrtTage,t]}));
+  const ok1=d.bezeichnung&&adresseVollstaendig(d.adresse)&&d.objekttyp&&d.bauart;
+  const ok2=d.flaeche;
+  const ok3=d.schluessel;
+  const titles=['Grunddaten','Fläche & Struktur','Zugang','Hinweise für die Crew'];
+  const canNext=(ms===1&&ok1)||(ms===2&&ok2)||(ms===3&&ok3)||(ms===4);
+
+  return (
+    <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&onClose()}>
+      <div className="modal-sheet modal-sheet-wide">
+        <div className="modal-handle"/>
+        <div className="modal-head">
+          <div>
+            <div style={{fontFamily:"'IBM Plex Mono',monospace",fontSize:9.5,fontWeight:600,color:'var(--ink-faint)',textTransform:'uppercase',letterSpacing:'.07em',marginBottom:3}}>Objektprofil · Schritt {ms}/4</div>
+            <div className="modal-ttl">{titles[ms-1]}</div>
+          </div>
+          <button className="modal-close" onClick={onClose}>✕</button>
+        </div>
+        <div className="modal-steps">{[1,2,3,4].map(n=><div key={n} className={`m-step${ms>=n?' on':''}`}/>)}</div>
+
+        <div className="modal-body">
+          {ms===1&&<div className="fade-up">
+            <div className="inp-wrap">
+              <label className="inp-lbl">Name des Objekts</label>
+              <input className="inp" placeholder='z.B. "Meine Wohnung", "Büro Innenstadt"' value={d.bezeichnung} onChange={e=>u('bezeichnung',e.target.value)}/>
+            </div>
+            <div className="inp-wrap">
+              <label className="inp-lbl">Adresse</label>
+              <AdresseFelder adresse={d.adresse} onChange={v=>u('adresse',v)}/>
+            </div>
+            <div className="inp-wrap">
+              <label className="inp-lbl">Objekttyp</label>
+              <div className="obj-grid">
+                {OBJTYPEN.map(ot=>(
+                  <button key={ot.id} className={`obj-card${d.objekttyp===ot.id?' sel':''}`} onClick={()=>u('objekttyp',ot.id)}>
+                    {d.objekttyp===ot.id&&<div className="sel-check">✓</div>}
+                    <span className="obj-icon-lg"><ot.icon size={21}/></span>
+                    <div className="obj-lbl">{ot.label}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="inp-wrap">
+              <label className="inp-lbl">Bauart</label>
+              <div className="bauart-opts">
+                {['Neubau','Altbau','Denkmalgeschützt'].map(b=>(
+                  <button key={b} className={`bauart-opt${d.bauart===b?' sel':''}`} onClick={()=>u('bauart',b)}>{b}</button>
+                ))}
+              </div>
+            </div>
+            <div className="inp-wrap" style={{marginBottom:0}}>
+              <label className="inp-lbl">Baujahr (optional)</label>
+              <input className="inp" placeholder="z.B. 1985" value={d.baujahr} onChange={e=>u('baujahr',e.target.value)} type="number"/>
+            </div>
+          </div>}
+
+          {ms===2&&<div className="fade-up">
+            <div className="inp-wrap">
+              <label className="inp-lbl">Nutzfläche m² *</label>
+              <input className="inp" placeholder="z.B. 85" value={d.flaeche} onChange={e=>u('flaeche',e.target.value)} type="number"/>
+            </div>
+            <div className="inp-wrap">
+              <label className="inp-lbl" style={{marginBottom:8}}>Anzahl Etagen</label>
+              <Stepper val={d.etagen} set={v=>u('etagen',v)} min={1} max={25}/>
+            </div>
+            <div style={{background:'var(--surface-sunk)',borderRadius:'var(--r-s)',padding:'0 14px',marginBottom:15}}>
+              {[['keller','Keller vorhanden'],['dg','Dachgeschoss'],['aufzug','Aufzug vorhanden'],['tiefgarage','Tiefgarage']].map(([k,l])=>(
+                <div key={k} className="toggle-row">
+                  <div style={{fontSize:13,fontWeight:600}}>{l}</div>
+                  <Toggle val={d[k]} set={v=>u(k,v)}/>
+                </div>
+              ))}
+            </div>
+            {d.objekttyp==='mfh'&&<>
+              <div className="inp-wrap">
+                <label className="inp-lbl">Anzahl Wohneinheiten</label>
+                <input className="inp" placeholder="z.B. 8" value={d.wohneinheiten} onChange={e=>u('wohneinheiten',e.target.value)} type="number"/>
+              </div>
+              <div className="inp-wrap" style={{marginBottom:0}}>
+                <label className="inp-lbl">Anzahl Eingänge</label>
+                <input className="inp" placeholder="z.B. 2" value={d.eingaenge} onChange={e=>u('eingaenge',e.target.value)} type="number"/>
+              </div>
+            </>}
+          </div>}
+
+          {ms===3&&<div className="fade-up">
+            <div className="inp-wrap">
+              <label className="inp-lbl">Schlüsselsystem *</label>
+              <div className="key-grid">
+                {[{id:'schluessel',icon:IconKeyRound,l:'Schlüssel'},{id:'code',icon:IconHash,l:'Zahlencode'},{id:'box',icon:IconPackage,l:'Schlüsselbox'},{id:'smart',icon:IconSmartphone,l:'Smart Lock'},{id:'vorOrt',icon:IconUser,l:'Ich bin vor Ort'}].map(k=>(
+                  <button key={k.id} className={`key-opt${d.schluessel===k.id?' sel':''}`} onClick={()=>u('schluessel',k.id)}>
+                    <span className="key-icon"><k.icon size={20}/></span>
+                    <div className="key-lbl">{k.l}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+            {(d.schluessel==='code'||d.schluessel==='box'||d.schluessel==='smart')&&(
+              <div className="inp-wrap" style={{marginBottom:0}}>
+                <label className="inp-lbl">Zugangscode / Anweisungen</label>
+                <input className="inp" placeholder="Code oder Beschreibung…" value={d.zugangscode} onChange={e=>u('zugangscode',e.target.value)}/>
+                <div style={{fontSize:10.5,color:'var(--ink-faint)',marginTop:5,display:'flex',alignItems:'center',gap:5}}><IconLock size={12}/> Wird der Crew erst 30 Min. vor dem Einsatz angezeigt</div>
+              </div>
+            )}
+            {d.schluessel==='vorOrt'&&(
+              <div className="inp-wrap" style={{marginBottom:d.vorOrtMuster==='tagesabhaengig'?15:0}}>
+                <label className="inp-lbl">Wie oft bist du vor Ort?</label>
+                <Seg opts={[{v:'einmalig',l:'Einmalig'},{v:'immer',l:'Immer'},{v:'tagesabhaengig',l:'Tagesabhängig'}]} val={d.vorOrtMuster} set={v=>u('vorOrtMuster',v)}/>
+              </div>
+            )}
+            {d.schluessel==='vorOrt'&&d.vorOrtMuster==='tagesabhaengig'&&(
+              <div className="inp-wrap" style={{marginBottom:0}}>
+                <label className="inp-lbl">An welchen Tagen?</label>
+                <div className="chip-row">
+                  {WOCHENTAGE.map(t=>(
+                    <button key={t} className={`chip${d.vorOrtTage.includes(t)?' sel':''}`} onClick={()=>toggleVorOrtTag(t)}>{t}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>}
+
+          {ms===4&&<div className="fade-up">
+            <div style={{background:'var(--surface-sunk)',borderRadius:'var(--r-s)',padding:'0 14px',marginBottom:15}}>
+              <div className="toggle-row">
+                <div style={{fontSize:13,fontWeight:600}}>Haustiere im Objekt</div>
+                <Toggle val={d.haustiere} set={v=>u('haustiere',v)}/>
+              </div>
+              {d.haustiere&&<div className="inp-wrap" style={{padding:'0 0 10px'}}><input className="inp" placeholder="z.B. Hund, Katze, Vogel…" value={d.haustierart} onChange={e=>u('haustierart',e.target.value)}/></div>}
+              <div className="toggle-row">
+                <div style={{fontSize:13,fontWeight:600}}>Allergien / Unverträglichkeiten</div>
+                <Toggle val={d.allergien} set={v=>u('allergien',v)}/>
+              </div>
+              {d.allergien&&<div className="inp-wrap" style={{padding:'0 0 10px'}}><input className="inp" placeholder="z.B. Parfümfrei, nur Naturmittel…" value={d.allergienDetail} onChange={e=>u('allergienDetail',e.target.value)}/></div>}
+              <div className="toggle-row">
+                <div style={{fontSize:13,fontWeight:600}}>Empfindliche Böden</div>
+                <Toggle val={d.empfindlicheBoden} set={v=>u('empfindlicheBoden',v)}/>
+              </div>
+              {d.empfindlicheBoden&&<div className="inp-wrap" style={{padding:'0 0 10px'}}><input className="inp" placeholder="z.B. Parkettboden, Marmor…" value={d.bodenDetail} onChange={e=>u('bodenDetail',e.target.value)}/></div>}
+            </div>
+            <div className="inp-wrap" style={{marginBottom:0}}>
+              <label className="inp-lbl">Besondere Hinweise für die Crew</label>
+              <textarea className="inp" placeholder="z.B. Klingel defekt, Hinterhofeingang, empfindliche Wandfarbe…" value={d.hinweise} onChange={e=>u('hinweise',e.target.value)}/>
+            </div>
+          </div>}
+        </div>
+
+        <div className="modal-foot">
+          <div style={{display:'flex',gap:10}}>
+            {ms>1&&<button className="btn-s" style={{flex:'0 0 auto',padding:'13px 18px'}} onClick={()=>setMs(m=>m-1)}>← Zurück</button>}
+            {ms<4
+              ?<button className="btn-p" style={{flex:1}} disabled={!canNext} onClick={()=>setMs(m=>m+1)}>Weiter →</button>
+              :<button className="btn-p brass" style={{flex:1}} onClick={()=>onSave(d)}>✓ Objekt speichern</button>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── STEP 1 ──────────────────────────────────────────────────────────────────── */
+function Step1({saved,selId,setSelId,selTyp,setSelTyp,selRA,setSelRA,onAdd}){
+  const ras=selTyp?REINIGUNGEN[selTyp]:[];
+  return (
+    <div className="content fade-up">
+      <div className="section">
+        <div className="sec-title">Mein Objekt</div>
+        {saved.length>0&&saved.map(obj=>{
+          const ot=OBJTYPEN.find(o=>o.id===obj.objekttyp);
+          const isSel=selId===obj.id;
+          return (
+            <div key={obj.id} className={`objekt-card${isSel?' sel':''}`} onClick={()=>{setSelId(obj.id);setSelTyp(obj.objekttyp);setSelRA(null);}}>
+              <div style={{color:'var(--ink)'}}>{ot&&<ot.icon size={24}/>}</div>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:13.5,fontWeight:600,marginBottom:2}}>{obj.bezeichnung}</div>
+                <div style={{fontSize:11,color:'var(--ink-faint)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{adresseKompakt(obj.adresse)}</div>
+                <div style={{fontSize:10,color:'var(--ink-faint)',marginTop:1}}>{obj.flaeche&&`${obj.flaeche} m² · `}{ot?.label} · {obj.bauart}</div>
+              </div>
+              <div style={{display:'flex',flexDirection:'column',alignItems:'flex-end',gap:5}}>
+                <div className="obj-id-badge">{obj.id}</div>
+                {isSel&&<div style={{fontSize:14,color:'var(--brass)'}}>✓</div>}
+              </div>
+            </div>
+          );
+        })}
+        <button className="add-obj-btn" onClick={onAdd}>
+          <span style={{fontSize:16}}>＋</span> Neues Objekt anlegen
+        </button>
+        {saved.length===0&&<div style={{background:'var(--surface-sunk)',borderRadius:'var(--r)',padding:'22px',textAlign:'center',marginTop:10}}>
+          <div style={{color:'var(--ink-faint)',display:'flex',justifyContent:'center',marginBottom:9}}><IconHome size={26}/></div>
+          <div style={{fontSize:13,fontWeight:600,color:'var(--ink)',marginBottom:4}}>Noch kein Objekt hinterlegt</div>
+          <div style={{fontSize:11.5,color:'var(--ink-faint)',lineHeight:1.5}}>Lege einmalig dein Objekt an — bei der nächsten Buchung reicht ein Klick.</div>
+        </div>}
+      </div>
+
+      {selTyp&&<div className="section fade-up">
+        <div className="sec-title">Reinigungsart</div>
+        <div className="card">
+          {ras.map((ra,i)=>(
+            <div key={i} className={`ra-item${selRA===ra?' sel':''}`} onClick={()=>setSelRA(ra)}>
+              <div className="ra-txt">{ra}</div>
+              <div className={`ra-radio${selRA===ra?' on':''}`}/>
+            </div>
+          ))}
+        </div>
+      </div>}
+      <div style={{height:100}}/>
+    </div>
+  );
+}
+
+/* ── STEP 2 ──────────────────────────────────────────────────────────────────── */
+function Step2({adr,setAdr,wann,setWann,datum,setDatum,dauer,setDauer,mitar,setMitar}){
+  return (
+    <div className="content fade-up">
+      <div className="section">
+        <div className="sec-title">Einsatzdetails</div>
+        <div className="card" style={{padding:'18px'}}>
+          <div className="inp-wrap">
+            <label className="inp-lbl">Adresse des Einsatzorts</label>
+            <AdresseFelder adresse={adr} onChange={setAdr}/>
+          </div>
+          <div className="inp-wrap">
+            <label className="inp-lbl">Wann?</label>
+            <Seg opts={[{v:'sofort',l:'Sofort'},{v:'heute',l:'Heute'},{v:'termin',l:'Termin'}]} val={wann} set={setWann}/>
+            {wann==='termin'&&<input className="inp" style={{marginTop:6}} type="datetime-local" value={datum} onChange={e=>setDatum(e.target.value)}/>}
+          </div>
+          <div className="inp-wrap">
+            <label className="inp-lbl">Geschätzte Dauer</label>
+            <Seg opts={[{v:'2h',l:'2 Std.'},{v:'3h',l:'3 Std.'},{v:'4h',l:'4 Std.'},{v:'6h',l:'6 Std.'},{v:'8h',l:'8 Std.'}]} val={dauer} set={setDauer}/>
+          </div>
+          <div style={{marginBottom:0}}>
+            <label className="inp-lbl" style={{marginBottom:8}}>Anzahl Mitarbeiter</label>
+            <Stepper val={mitar} set={setMitar} min={1} max={6}/>
+          </div>
+        </div>
+      </div>
+      <div className="section">
+        <div className="sec-title">Fotos (optional)</div>
+        <div className="card" style={{padding:'16px'}}>
+          <div style={{fontSize:12,color:'var(--ink-faint)',marginBottom:10,lineHeight:1.5}}>Lade Fotos hoch — hilft Partnerbetrieben bei der genauen Kalkulation.</div>
+          <div className="foto-row">
+            {[0,1,2,3].map(i=><div key={i} className="foto-ph"><IconCamera size={18}/><span>Foto</span></div>)}
+          </div>
+        </div>
+      </div>
+      <div style={{height:100}}/>
+    </div>
+  );
+}
+
+/* ── STEP 3 ──────────────────────────────────────────────────────────────────── */
+function Step3({selTyp,selRA,selObj,adr,wann,datum,dauer,mitar,zusatzListe,selZus,setSelZus,wunsch,setWunsch}){
+  const tog=z=>setSelZus(p=>p.includes(z)?p.filter(x=>x!==z):[...p,z]);
+  const ot=OBJTYPEN.find(o=>o.id===selTyp);
+  return (
+    <div className="content fade-up">
+      <div className="section">
+        <div className="sec-title">Zusatzleistungen</div>
+        <div className="card">
+          {zusatzListe.map((z,i)=>(
+            <div key={i} className="cb-row" onClick={()=>tog(z)}>
+              <div className={`cb-box${selZus.includes(z)?' on':''}`}>{selZus.includes(z)&&'✓'}</div>
+              <div className={`cb-lbl${selZus.includes(z)?' on':''}`}>{z}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="section">
+        <div className="sec-title">Besondere Wünsche</div>
+        <div className="card" style={{padding:'14px 16px'}}>
+          <textarea className="inp" style={{border:'none',padding:0,background:'transparent'}} placeholder="z.B. nur tierfreundliche Mittel, Fenster nur innen, kein Zutritt Büro…" value={wunsch} onChange={e=>setWunsch(e.target.value)}/>
+        </div>
+      </div>
+      <div className="section">
+        <div className="sec-title">Auftragsübersicht</div>
+        <div className="card">
+          <div className="sum-row"><div className="sum-key">Objekt</div><div className="sum-val" style={{display:'inline-flex',alignItems:'center',gap:5,justifyContent:'flex-end'}}>{selObj?.bezeichnung||'–'} {ot&&<ot.icon size={14}/>}</div></div>
+          <div className="sum-row"><div className="sum-key">Reinigung</div><div className="sum-val">{selRA||'–'}</div></div>
+          <div className="sum-row" style={{alignItems:'flex-start'}}><div className="sum-key">Adresse</div><div className="sum-val"><AdresseBlock adresse={adr} style={{textAlign:'right'}}/></div></div>
+          <div className="sum-row"><div className="sum-key">Wann</div><div className="sum-val">{wann==='sofort'?'So schnell wie möglich':wann==='heute'?'Heute':datum||'–'}</div></div>
+          <div className="sum-row"><div className="sum-key">Dauer</div><div className="sum-val">{dauer}</div></div>
+          <div className="sum-row"><div className="sum-key">Mitarbeiter</div><div className="sum-val">{mitar} Person{mitar>1?'en':''}</div></div>
+          {selZus.length>0&&<div className="sum-row"><div className="sum-key">Zusatz</div><div className="sum-val">{selZus.join(' · ')}</div></div>}
+        </div>
+        <div className="info-box">
+          <Seal/>
+          <div style={{fontSize:11.5,color:'var(--slate-deep)',fontWeight:500,lineHeight:1.5}}>Geprüfte Partnerbetriebe sehen deine Angaben und geben ihr individuelles Angebot ab. Du entscheidest, welches du annimmst.</div>
+        </div>
+      </div>
+      <div style={{height:100}}/>
+    </div>
+  );
+}
+
+/* ── STEP 4 ──────────────────────────────────────────────────────────────────── */
+function Step4({zahlMeth,setZahlMeth,sum}){
+  const methods=[
+    {id:'sepa', icon:IconLandmark, name:'SEPA-Lastschrift', sub:'Direkt vom Konto'},
+    {id:'card', icon:IconCreditCard, name:'Kreditkarte',       sub:'Visa, Mastercard, Amex'},
+    {id:'paypal',icon:'🅿️', name:'PayPal',            sub:'Schnell & sicher'},
+  ];
+  return (
+    <div className="content fade-up">
+      <div className="section">
+        <div className="sec-title">Deine Anfrage</div>
+        <div className="card">
+          <div className="sum-row"><div className="sum-key">Service</div><div className="sum-val">{sum.ra}</div></div>
+          <div className="sum-row"><div className="sum-key">Objekt</div><div className="sum-val">{sum.obj?.bezeichnung||'–'}</div></div>
+          <div className="sum-row"><div className="sum-key">Wann</div><div className="sum-val">{sum.wann==='sofort'?'Sofort':sum.wann==='heute'?'Heute':sum.datum||'–'}</div></div>
+          <div className="sum-row"><div className="sum-key">Dauer / Crew</div><div className="sum-val">{sum.dauer} · {sum.mitar} Person{sum.mitar>1?'en':''}</div></div>
+          {sum.zusatz?.length>0&&<div className="sum-row"><div className="sum-key">Zusatz</div><div className="sum-val">{sum.zusatz.length} Option{sum.zusatz.length>1?'en':''}</div></div>}
+        </div>
+      </div>
+      <div className="section">
+        <div className="sec-title">Zahlungsmethode hinterlegen</div>
+        {methods.map(m=>(
+          <div key={m.id} className={`pay-opt${zahlMeth===m.id?' sel':''}`} onClick={()=>setZahlMeth(m.id)}>
+            <div className="pay-icon">{typeof m.icon==='function'?<m.icon size={20}/>:m.icon}</div>
+            <div><div className="pay-name">{m.name}</div><div className="pay-sub">{m.sub}</div></div>
+            <div className={`pay-radio${zahlMeth===m.id?' on':''}`}/>
+          </div>
+        ))}
+        <div style={{display:'flex',gap:9,alignItems:'center',background:'var(--surface-sunk)',borderRadius:'var(--r-s)',padding:'11px 13px',marginTop:4,color:'var(--ink-faint)'}}>
+          <IconLock size={13}/>
+          <div style={{fontSize:11,color:'var(--ink-faint)',lineHeight:1.5}}>Zahlung fällig erst nach Annahme eines Angebots. Abwicklung SSL-verschlüsselt.</div>
+        </div>
+      </div>
+      <div style={{height:100}}/>
+    </div>
+  );
+}
+
+/* ── CONFIRMATION ────────────────────────────────────────────────────────────── */
+function Confirmation({bookingId,onReset,angebot,instant}){
+  const headline = angebot ? (instant?'Betrieb bestätigt':'Auftrag bestätigt') : 'Anfrage gesendet';
+  const introText = angebot
+    ? (instant
+        ? `${angebot.firma} hat sofort zugesagt und deinen Auftrag übernommen.`
+        : `${angebot.firma} wurde verbindlich beauftragt.`)
+    : 'Deine Buchungsanfrage wurde übermittelt. Partnerbetriebe melden sich mit ihren Angeboten.';
+  const steps = angebot
+    ? ['Der Betrieb bereitet sich auf deinen Termin vor','Du erhältst rechtzeitig eine Erinnerung','Vorher-/Nachher-Fotos direkt in der App','Zahlung über Stripe abgesichert']
+    : ['Partnerbetriebe erhalten deinen Auftrag','Du bekommst Angebote per Benachrichtigung','Du wählst das beste Angebot aus','Zahlung über Stripe abgesichert'];
+  return (
+    <div className="confirm-wrap fade-up">
+      <div style={{height:26}}/>
+      <div className="confirm-seal"><span>✓</span></div>
+      <div className="disp" style={{fontSize:25,fontWeight:600,color:'var(--ink)',marginBottom:9}}>{headline}</div>
+      <div style={{fontSize:14,color:'var(--ink-faint)',lineHeight:1.65,maxWidth:300,margin:'0 auto 4px'}}>
+        {introText}
+      </div>
+      <div className="booking-id-card">
+        <div style={{fontFamily:"'IBM Plex Mono',monospace",fontSize:9.5,color:'var(--ink-faint)',fontWeight:600,letterSpacing:'.07em',marginBottom:4,textTransform:'uppercase'}}>Buchungsnummer</div>
+        <div className="booking-id-num">{bookingId}</div>
+      </div>
+      {angebot&&<div className="card" style={{textAlign:'left',marginBottom:16}}>
+        <div className="sum-row"><div className="sum-key">Betrieb</div><div className="sum-val">{angebot.firma}</div></div>
+        <div className="sum-row"><div className="sum-key">Rang</div><div className="sum-val">{angebot.rang}</div></div>
+        <div className="sum-row"><div className="sum-key">Preis</div><div className="sum-val">{angebot.preis} € (Beispielwert)</div></div>
+      </div>}
+      <div style={{background:'var(--surface-sunk)',borderRadius:'var(--r)',padding:'18px',margin:'8px 0 26px',textAlign:'left'}}>
+        <div style={{fontFamily:"'IBM Plex Mono',monospace",fontSize:10,fontWeight:600,color:'var(--ink)',marginBottom:12,textTransform:'uppercase',letterSpacing:'.05em'}}>Nächste Schritte</div>
+        {steps.map((s,i)=>(
+          <div key={i} style={{display:'flex',gap:10,alignItems:'center',marginBottom:i<3?9:0}}>
+            <div style={{width:20,height:20,borderRadius:'50%',border:'1px solid var(--ink)',color:'var(--ink)',fontFamily:"'IBM Plex Mono',monospace",fontSize:9.5,fontWeight:600,display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>{i+1}</div>
+            <div style={{fontSize:12.5,color:'var(--ink-soft)'}}>{s}</div>
+          </div>
+        ))}
+      </div>
+      <button className="btn-p" style={{width:'100%',marginBottom:11}} onClick={onReset}>Neue Anfrage stellen</button>
+      <button className="btn-ghost" style={{width:'100%',textAlign:'center'}}>Zur Startseite</button>
+    </div>
+  );
+}
+
+/* ── SENDING (Wartezustand Sofort/Heute & Termin) ───────────────────────────── */
+function SendingScreen({wann,onRequestStorno}){
+  const instant = wann==='sofort'||wann==='heute';
+  return (
+    <div className="confirm-wrap fade-up">
+      <div style={{height:40}}/>
+      <div style={{width:64,height:64,borderRadius:'50%',border:'1.5px solid var(--line)',margin:'0 auto 22px',display:'flex',alignItems:'center',justifyContent:'center'}}>
+        <div className="spinner" style={{width:20,height:20,borderColor:'var(--line)',borderTopColor:'var(--brass)'}}/>
+      </div>
+      <div className="disp" style={{fontSize:22,fontWeight:600,color:'var(--ink)',marginBottom:10}}>Anfrage wird an passende Betriebe gesendet…</div>
+      <div style={{fontSize:13.5,color:'var(--ink-faint)',lineHeight:1.65,maxWidth:300,margin:'0 auto',marginBottom:26}}>
+        {instant
+          ? 'Die erste verfügbare Firma bestätigt in Kürze verbindlich.'
+          : 'Mehrere geprüfte Betriebe prüfen jetzt deine Anfrage und geben ein Angebot ab.'}
+      </div>
+      <button className="btn-ghost" onClick={onRequestStorno}>Auftrag stornieren</button>
+    </div>
+  );
+}
+
+/* ── STORNO-BESTÄTIGUNGSMODAL (gemeinsam für Wartezustand & LiveTracking) ────── */
+function StornoModal({onCancel,onConfirm}){
+  return (
+    <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&onCancel()}>
+      <div className="modal-sheet">
+        <div className="modal-handle"/>
+        <div className="modal-head">
+          <div className="modal-ttl">Auftrag stornieren?</div>
+          <button className="modal-close" onClick={onCancel}>✕</button>
+        </div>
+        <div className="modal-body">
+          <div style={{fontSize:13.5,color:'var(--ink-soft)',lineHeight:1.6}}>Bist du sicher? Diese Aktion kann nicht rückgängig gemacht werden.</div>
+        </div>
+        <div className="modal-foot">
+          <div style={{display:'flex',gap:10}}>
+            <button className="btn-s" style={{flex:1}} onClick={onCancel}>Abbrechen</button>
+            <button className="btn-p" style={{flex:1,background:'var(--red)'}} onClick={onConfirm}>Stornieren bestätigen</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── STORNO-ERFOLGSMELDUNG ────────────────────────────────────────────────────── */
+function StornoErfolgScreen({onClose}){
+  return (
+    <div className="app-wrap">
+      <div className="confirm-wrap fade-up">
+        <div style={{height:26}}/>
+        <div className="confirm-seal"><span>✓</span></div>
+        <div className="disp" style={{fontSize:22,fontWeight:600,color:'var(--ink)',marginBottom:9}}>Auftrag storniert</div>
+        <div style={{fontSize:13.5,color:'var(--ink-faint)',lineHeight:1.65,maxWidth:300,margin:'0 auto 30px'}}>Deine Anfrage wurde zurückgezogen. Es sind keine weiteren Schritte nötig.</div>
+        <button className="btn-p" style={{width:'100%'}} onClick={onClose}>Zur Startseite</button>
+      </div>
+    </div>
+  );
+}
+
+/* ── ANGEBOTSVERGLEICH (nur Termin-Pfad) ─────────────────────────────────────── */
+function OffersScreen({angebote,onSelect}){
+  return (
+    <div className="content fade-up">
+      <div className="section">
+        <div className="sec-title">Eingegangene Angebote</div>
+        <div style={{fontSize:12.5,color:'var(--ink-faint)',lineHeight:1.55,marginBottom:14}}>
+          {angebote.length} geprüfte Betriebe haben ein Angebot für deine Anfrage abgegeben. Wähle eines aus.
+        </div>
+        <div className="info-box" style={{marginBottom:14}}>
+          <Seal/>
+          <div style={{fontSize:11,color:'var(--slate-deep)',fontWeight:500,lineHeight:1.5}}>Betriebe sehen bislang nur Objektart, Fläche und Stadtteil — deine genaue Adresse wird erst nach deiner Auswahl freigegeben.</div>
+        </div>
+        {angebote.map(a=>(
+          <div key={a.id} className="angebot-card">
+            <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:10}}>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{display:'flex',alignItems:'center',gap:7,marginBottom:6}}>
+                  <div style={{fontSize:14,fontWeight:600,color:'var(--ink)'}}>{a.firma}</div>
+                  <Seal/>
+                </div>
+                <div className="rang-badge">{a.rang}</div>
+                <div style={{display:'flex',alignItems:'center',gap:5,marginTop:8}}>
+                  <span style={{color:'var(--brass-deep)',fontSize:12}}>★</span>
+                  <span style={{fontSize:12.5,fontWeight:700}}>{a.sterne}</span>
+                  <span style={{fontSize:10.5,color:'var(--ink-faint)'}}>({a.bewertungen})</span>
+                </div>
+                <div style={{fontSize:10.5,color:'var(--ink-faint)',marginTop:5}}>{a.reaktion}</div>
+              </div>
+              <div style={{textAlign:'right',flexShrink:0}}>
+                <div className="disp" style={{fontSize:22,fontWeight:600,color:'var(--ink)'}}>{a.preis} €</div>
+                <div style={{fontFamily:"'IBM Plex Mono',monospace",fontSize:8.5,color:'var(--ink-faint)',textTransform:'uppercase',letterSpacing:'.04em',marginTop:2}}>Beispielwert</div>
+              </div>
+            </div>
+            <button className="btn-p brass" style={{width:'100%',marginTop:13}} onClick={()=>onSelect(a)}>Angebot annehmen</button>
+          </div>
+        ))}
+        <div className="info-box">
+          <Seal/>
+          <div style={{fontSize:11,color:'var(--slate-deep)',fontWeight:500,lineHeight:1.5}}>Demo-Ansicht — diese Angebote und Preise sind Beispielwerte, keine echten Buchungen.</div>
+        </div>
+      </div>
+      <div style={{height:40}}/>
+    </div>
+  );
+}
+
+/* ── LIVE TRACKING ───────────────────────────────────────────────────────────── */
+/* ── LEAFLET-KARTE (echte Kartendarstellung, wiederverwendbar) ──────────────── */
+function LeafletKarte({height=150,className=''}){
+  const mapRef=useRef(null);
+  useEffect(()=>{
+    if(!mapRef.current||typeof L==='undefined') return;
+    const zuhause=[49.7913,9.9534];
+    const fahrzeug=[49.7945,9.9490];
+
+    const map=L.map(mapRef.current,{zoomControl:true,attributionControl:true}).setView(zuhause,15);
+
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{
+      subdomains:'abcd',
+      maxZoom:19,
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    }).addTo(map);
+
+    map.zoomControl.setPosition('bottomright');
+
+    /* Gleiche Pfade wie IconHome/IconTruck — hier als roher SVG-String, da L.divIcon
+       reines HTML erwartet und kein React rendern kann. */
+    const svgWrap=(size,inner)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#FBFBF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+    const homeSvg=svgWrap(14,'<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>');
+    const truckSvg=svgWrap(16,'<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>');
+    const iconHtml=(bg,size,svg)=>`<div style="width:${size}px;height:${size}px;border-radius:50%;background:${bg};display:flex;align-items:center;justify-content:center;border:2px solid #FBFBF8;box-shadow:0 2px 6px rgba(0,0,0,.15);">${svg}</div>`;
+    L.marker(zuhause,{icon:L.divIcon({html:iconHtml('#3E5C5A',26,homeSvg),className:'',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(map);
+    L.marker(fahrzeug,{icon:L.divIcon({html:iconHtml('#1C2321',30,truckSvg),className:'',iconSize:[30,30],iconAnchor:[15,15]})}).addTo(map);
+    L.polyline([fahrzeug,zuhause],{color:'#A9713C',weight:2,dashArray:'1 8'}).addTo(map);
+    map.fitBounds([zuhause,fahrzeug],{padding:[36,36]});
+
+    /* Resize-Trigger: Container kann sich nach dem ersten Layout-Pass noch minimal ändern
+       (fade-up-Animation, Web-Font-Nachladen) — Leaflet danach neu vermessen lassen,
+       sonst bleiben Kacheln beim ersten Laden manchmal falsch positioniert. */
+    const t=setTimeout(()=>map.invalidateSize(),200);
+
+    return ()=>{
+      clearTimeout(t);
+      map.remove();
+    };
+  },[]);
+  return <div ref={mapRef} className={className} style={{height,width:'100%'}}/>;
+}
+
+/* ── MEINE AUFTRÄGE (Liste, Kundenseite) ─────────────────────────────────────── */
+function MeineAuftraegeListe({auftraege,onSelect}){
+  return (
+    <div className="content fade-up">
+      <div className="section">
+        <div className="sec-title">Meine Aufträge</div>
+        {auftraege.length===0&&<div style={{fontSize:12.5,color:'var(--ink-faint)',padding:'6px 2px'}}>Noch keine Aufträge.</div>}
+        {auftraege.map(a=>{
+          const st=MEIN_AUFTRAG_STATUS_MAP[a.status];
+          return (
+            <div key={a.id} className="objekt-card" onClick={()=>onSelect(a)}>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:13.5,fontWeight:600,marginBottom:2}}>{a.leistung}</div>
+                <div style={{fontSize:11,color:'var(--ink-faint)'}}>{a.objekt} · {a.datum}</div>
+                <div style={{display:'flex',alignItems:'center',gap:6,marginTop:7}}>
+                  <div style={{width:7,height:7,borderRadius:'50%',background:st.farbe,flexShrink:0}}/>
+                  <div style={{fontSize:10.5,fontWeight:600,color:st.textfarbe}}>{st.label}</div>
+                </div>
+              </div>
+              <div className="obj-id-badge">{a.id}</div>
+            </div>
+          );
+        })}
+      </div>
+      <div style={{height:40}}/>
+    </div>
+  );
+}
+
+/* ── NACHRICHTEN (Demo-Chatverlauf, Senden ohne echte Funktion) ──────────────── */
+function NachrichtenOverlay({firma,onClose}){
+  const nachrichten=[
+    {von:'firma', text:'Guten Tag! Wir sind heute pünktlich um 14:00 Uhr bei Ihnen.', zeit:'11:52'},
+    {von:'kunde', text:'Super, vielen Dank für die Rückmeldung!', zeit:'11:58'},
+    {von:'firma', text:'Gerne. Falls sich etwas ändert, melden wir uns rechtzeitig.', zeit:'11:59'},
+    {von:'firma', text:'Wir sind jetzt unterwegs zu Ihnen.', zeit:'13:37'},
+  ];
+  return (
+    <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&onClose()}>
+      <div className="modal-sheet" style={{height:'80vh',maxHeight:'80vh'}}>
+        <div className="modal-handle"/>
+        <div className="modal-head">
+          <div className="modal-ttl">{firma}</div>
+          <button className="modal-close" onClick={onClose}>✕</button>
+        </div>
+        <div className="modal-body" style={{display:'flex',flexDirection:'column',gap:12}}>
+          {nachrichten.map((n,i)=>(
+            <div key={i} style={{alignSelf:n.von==='kunde'?'flex-end':'flex-start',maxWidth:'78%'}}>
+              <div style={{background:n.von==='kunde'?'var(--ink)':'var(--surface-sunk)',color:n.von==='kunde'?'var(--white)':'var(--ink)',borderRadius:'var(--r-s)',padding:'10px 13px',fontSize:13,lineHeight:1.5}}>{n.text}</div>
+              <div style={{fontSize:9.5,color:'var(--ink-faint)',marginTop:3,textAlign:n.von==='kunde'?'right':'left'}}>{n.zeit}</div>
+            </div>
+          ))}
+        </div>
+        <div className="modal-foot" style={{display:'flex',gap:8}}>
+          <input className="inp" placeholder="Nachricht schreiben…" style={{flex:1}}/>
+          <button className="btn-p" style={{padding:'0 18px',flexShrink:0}}>Senden</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function LiveTracking({angebot,onSimulateAbschluss,onRequestStorno,onBack}){
+  const initialen = angebot.firma.split(' ').filter(w=>w.length>1&&w!=='&').slice(0,2).map(w=>w[0].toUpperCase()).join('·');
+  const [karteOffen,setKarteOffen]=useState(false);
+  const [nachrichtOffen,setNachrichtOffen]=useState(false);
+  const statusSchritte=[
+    {l:'Anfrage gesendet',    done:true, t:'Heute, 11:30'},
+    {l:'Firma bestätigt',     done:true, t:'Heute, 11:47'},
+    {l:'Profi ist unterwegs', done:true, t:'Heute, 13:37', active:true},
+    {l:'Reinigung läuft',     done:false,t:'~14:00 Uhr'},
+    {l:'QC-Fotos & Abschluss',done:false,t:'Nach Fertigstellung'},
+  ];
+  /* Storno nur so lange sinnvoll/erlaubt, wie der Profi noch nicht unterwegs ist. */
+  const kannStornieren=!statusSchritte.find(s=>s.l==='Profi ist unterwegs').done;
+  return (
+    <>
+    <div className="content fade-up">
+      {onBack&&<button className="btn-ghost" style={{padding:0,marginTop:18,marginBottom:-4}} onClick={onBack}>← Zurück zu meinen Aufträgen</button>}
+      <div className="section">
+        <div className="sec-title">Aktiver Auftrag</div>
+        <div className="card" style={{overflow:'hidden'}}>
+          <div style={{background:'var(--ink)',color:'var(--white)',padding:'9px 16px',display:'flex',alignItems:'center',gap:8}}>
+            <div style={{width:7,height:7,borderRadius:'50%',background:'var(--brass)'}}/>
+            <div style={{fontSize:11.5,fontWeight:600,letterSpacing:'.01em'}}>Profi ist unterwegs</div>
+          </div>
+
+          {!karteOffen&&<LeafletKarte height={150} className="map-box"/>}
+
+          <div style={{display:'flex',borderBottom:'1px solid var(--line-soft)'}}>
+            <div className="eta-col" style={{borderRight:'1px solid var(--line-soft)'}}>
+              <div style={{fontFamily:"'IBM Plex Mono',monospace",fontSize:9,color:'var(--ink-faint)',fontWeight:600,textTransform:'uppercase',letterSpacing:'.05em',marginBottom:4}}>Ankunft in ca.</div>
+              <div className="eta-num">23 Min.</div>
+            </div>
+            <div className="eta-col">
+              <div style={{fontFamily:"'IBM Plex Mono',monospace",fontSize:9,color:'var(--ink-faint)',fontWeight:600,textTransform:'uppercase',letterSpacing:'.05em',marginBottom:4}}>Startzeit</div>
+              <div className="disp" style={{fontSize:21,fontWeight:600,color:'var(--ink)',lineHeight:1}}>14:00 Uhr</div>
+            </div>
+          </div>
+
+          <div style={{padding:'15px'}}>
+            <div style={{display:'flex',alignItems:'center',gap:11,marginBottom:11}}>
+              <div style={{width:42,height:42,background:'var(--ink)',borderRadius:'50%',display:'flex',alignItems:'center',justifyContent:'center',color:'var(--white)',fontFamily:"'IBM Plex Mono',monospace",fontSize:10,fontWeight:600,flexShrink:0}}>{initialen}</div>
+              <div style={{flex:1}}>
+                <div style={{display:'flex',alignItems:'center',gap:6}}>
+                  <div style={{fontSize:14,fontWeight:600}}>{angebot.firma}</div>
+                  <Seal/>
+                </div>
+                <div className="rang-badge" style={{marginTop:4}}>{angebot.rang}</div>
+              </div>
+              <div className="rating-pill">
+                <span style={{color:'var(--brass-deep)',fontSize:12}}>★</span>
+                <span style={{fontSize:12.5,fontWeight:700}}>{angebot.sterne}</span>
+                <span style={{fontSize:10,color:'var(--ink-faint)'}}>{angebot.bewertungen}</span>
+              </div>
+            </div>
+            <div style={{display:'flex',gap:8}}>
+              <button className="btn-p" style={{flex:1,padding:'11px',fontSize:12.5}} onClick={()=>setKarteOffen(true)}>Live verfolgen</button>
+              <button className="btn-s" style={{flex:1,padding:'11px',fontSize:12.5}} onClick={()=>setNachrichtOffen(true)}>Nachricht</button>
+            </div>
+          </div>
+
+          <div style={{borderTop:'1px solid var(--line-soft)',padding:'12px 15px',display:'flex',alignItems:'center',gap:10}}>
+            <div style={{fontFamily:"'IBM Plex Mono',monospace",fontSize:9,color:'var(--ink-faint)',fontWeight:600,textTransform:'uppercase',letterSpacing:'.05em',flexShrink:0}}>Fahrzeug</div>
+            <div style={{background:'var(--surface-sunk)',borderRadius:'var(--r-xs)',padding:'6px 11px',display:'flex',gap:9,alignItems:'center',flex:1}}>
+              <IconTruck size={18}/>
+              <div><div style={{fontSize:12.5,fontWeight:600}}>WÜ-MK 1738</div><div style={{fontSize:10,color:'var(--ink-faint)'}}>Weißer Transporter</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="section">
+        <div className="sec-title">Auftragsstatus</div>
+        <div className="card" style={{padding:'15px 17px'}}>
+          {statusSchritte.map((s,i)=>(
+            <div key={i} style={{display:'flex',gap:11,alignItems:'flex-start',marginBottom:i<4?13:0}}>
+              <div style={{width:9,height:9,borderRadius:'50%',marginTop:4,flexShrink:0,background:s.active?'var(--brass)':s.done?'var(--slate)':'var(--line)',position:'relative'}}>
+                {s.active&&<div style={{position:'absolute',inset:-4,border:'1.3px solid var(--brass)',borderRadius:'50%'}}/>}
+              </div>
+              <div>
+                <div style={{fontSize:13,fontWeight:s.active||s.done?600:400,color:s.done||s.active?'var(--ink)':'var(--ink-faint)'}}>{s.l}</div>
+                <div style={{fontSize:10.5,color:'var(--ink-faint)',marginTop:1}}>{s.t}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+        {kannStornieren&&<button className="btn-ghost" style={{marginTop:10}} onClick={onRequestStorno}>Auftrag stornieren</button>}
+      </div>
+
+      <div className="section">
+        <div style={{fontFamily:"'IBM Plex Mono',monospace",fontSize:9.5,color:'var(--ink-faint)',fontWeight:600,textTransform:'uppercase',letterSpacing:'.06em',marginBottom:8}}>Nur für die Vorführung</div>
+        <button className="btn-s" style={{width:'100%'}} onClick={onSimulateAbschluss}>Auftrag als abgeschlossen simulieren</button>
+      </div>
+      <div style={{height:40}}/>
+    </div>
+
+    {/* Außerhalb von .fade-up gerendert: eine CSS-Animation mit transform (auch bei
+        translateY(0) im Endzustand) erzeugt einen neuen Containing Block für
+        position:fixed-Nachfahren — sonst hängt das Overlay an der Scrollposition
+        statt am Viewport, sobald die Seite gescrollt ist. */}
+    {karteOffen&&(
+      <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&setKarteOffen(false)}>
+        <div className="modal-sheet">
+          <div className="modal-handle"/>
+          <div className="modal-head">
+            <div className="modal-ttl">Live-Standort</div>
+            <button className="modal-close" onClick={()=>setKarteOffen(false)}>✕</button>
+          </div>
+          <div className="modal-body" style={{padding:0,overflow:'hidden'}}>
+            <LeafletKarte height="70vh"/>
+          </div>
+        </div>
+      </div>
+    )}
+    {nachrichtOffen&&<NachrichtenOverlay firma={angebot.firma} onClose={()=>setNachrichtOffen(false)}/>}
+    </>
+  );
+}
+
+/* ── VORHER-/NACHHER-FOTOS (Demo-Bildnachweis, Unsplash-Direktlinks) ─────────── */
+const VORHER_FOTOS=[
+  'https://images.unsplash.com/photo-1644682533649-58c09f74b03c?auto=format&fit=crop&w=300&q=80',
+  'https://images.unsplash.com/photo-1570777758852-62d94955956a?auto=format&fit=crop&w=300&q=80',
+];
+const NACHHER_FOTOS=[
+  'https://images.unsplash.com/photo-1560185893-a55cbc8c57e8?auto=format&fit=crop&w=300&q=80',
+  'https://images.unsplash.com/photo-1632829882891-5047ccc421bc?auto=format&fit=crop&w=300&q=80',
+];
+function VorherNachherFotos({style}){
+  return (
+    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12,...style}}>
+      <div>
+        <div style={{fontFamily:"'IBM Plex Mono',monospace",fontSize:9,fontWeight:600,color:'var(--ink-faint)',textTransform:'uppercase',letterSpacing:'.06em',marginBottom:6}}>Vorher</div>
+        <div style={{display:'flex',gap:6}}>
+          {VORHER_FOTOS.map((src,i)=><img key={i} src={src} alt="" loading="lazy" style={{width:'50%',height:78,objectFit:'cover',borderRadius:'var(--r-xs)'}}/>)}
+        </div>
+      </div>
+      <div>
+        <div style={{fontFamily:"'IBM Plex Mono',monospace",fontSize:9,fontWeight:600,color:'var(--brass-deep)',textTransform:'uppercase',letterSpacing:'.06em',marginBottom:6}}>Nachher</div>
+        <div style={{display:'flex',gap:6}}>
+          {NACHHER_FOTOS.map((src,i)=><img key={i} src={src} alt="" loading="lazy" style={{width:'50%',height:78,objectFit:'cover',borderRadius:'var(--r-xs)'}}/>)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── BEWERTUNGS-EINGABE (nach Auftragsabschluss) ─────────────────────────────── */
+function BewertungScreen({onClose}){
+  const [sterne,setSterne]=useState(0);
+  const [kommentar,setKommentar]=useState('');
+  const [abgeschickt,setAbgeschickt]=useState(false);
+  const pflichtKommentar=sterne>0&&sterne<=2;
+  const kannAbsenden=sterne>0&&(!pflichtKommentar||kommentar.trim().length>0);
+
+  if(abgeschickt){
+    return (
+      <div className="app-wrap">
+        <div className="confirm-wrap fade-up">
+          <div style={{height:26}}/>
+          <div className="confirm-seal"><span>✓</span></div>
+          <div className="disp" style={{fontSize:22,fontWeight:600,color:'var(--ink)',marginBottom:9}}>Danke für deine Bewertung!</div>
+          <div style={{fontSize:13.5,color:'var(--ink-faint)',lineHeight:1.65,maxWidth:300,margin:'0 auto 30px'}}>Deine Rückmeldung hilft anderen Kunden bei der Auswahl und dem Betrieb, sich zu verbessern.</div>
+          <button className="btn-p" style={{width:'100%'}} onClick={onClose}>Zur Startseite</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="app-wrap">
+      <header className="header">
+        <div className="header-inner">
+          <button className="btn-ghost" style={{padding:0,fontSize:12.5}} onClick={onClose}>← Zurück</button>
+          <div className="logo-loc">AUFTRAG BEWERTEN</div>
+        </div>
+      </header>
+      <div className="content" style={{paddingTop:28}}>
+        <div className="section" style={{paddingTop:0}}>
+          <div className="sec-title">Dein abgeschlossener Einsatz</div>
+          <div className="card" style={{padding:'14px'}}>
+            <VorherNachherFotos/>
+          </div>
+        </div>
+        <div className="section">
+          <div className="disp" style={{fontSize:23,fontWeight:600,color:'var(--ink)',marginBottom:8}}>Wie war dein Einsatz?</div>
+          <div style={{fontSize:13.5,color:'var(--ink-soft)',lineHeight:1.6,marginBottom:26}}>Deine Bewertung hilft anderen Kunden bei der Auswahl des passenden Betriebs.</div>
+          <div style={{display:'flex',gap:8,justifyContent:'center',marginBottom:24}}>
+            {[1,2,3,4,5].map(n=>(
+              <button key={n} onClick={()=>setSterne(n)} aria-label={`${n} Sterne`} style={{fontSize:36,lineHeight:1,color:n<=sterne?'var(--brass)':'var(--line)',transition:'color .12s',padding:2}}>★</button>
+            ))}
+          </div>
+          {sterne>0&&(
+            <div className="inp-wrap" style={{marginBottom:0}}>
+              <label className="inp-lbl">{pflichtKommentar?'Was ist schiefgelaufen? *':'Kommentar (optional)'}</label>
+              <textarea className="inp" placeholder={pflichtKommentar?'Bitte kurz beschreiben, damit der Betrieb reagieren kann…':'Dein Eindruck zum Einsatz…'} value={kommentar} onChange={e=>setKommentar(e.target.value)}/>
+              {pflichtKommentar&&<div style={{fontSize:10.5,color:'var(--ink-faint)',marginTop:5,lineHeight:1.5}}>Bei 1–2 Sternen ist ein Kommentar Pflicht — das verhindert anonyme Kurzschluss-Abwertungen.</div>}
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="bottom-bar">
+        <div className="bottom-inner">
+          <button className="btn-p brass" style={{flex:1}} disabled={!kannAbsenden} onClick={()=>setAbgeschickt(true)}>Bewertung absenden</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── BEWERTUNGSSYSTEM-ERKLÄRUNG (Partner-Pitch, nicht Teil des Kunden-Flows) ─── */
+function RatingInfoScreen({onClose}){
+  const punkte=[
+    { titel:'1–5 Sterne', text:'Klassisches System, das jeder kennt — keine Lernkurve für Kunden, keine erfundenen Prozent-Scores.' },
+    { titel:'Kommentarpflicht bei 1–2 Sternen', text:'Eine schlechte Bewertung ohne Begründung ist nicht möglich. Das verhindert anonyme Kurzschluss-Abwertungen und gibt dem Betrieb etwas Konkretes, worauf er reagieren kann.' },
+    { titel:'Durchschnitt erst ab der 5. Bewertung öffentlich', text:'Einzelne Bewertungen mit Kommentar sind sofort sichtbar. Die zusammengefasste Sterne-Zahl neben dem Firmennamen erscheint aber erst ab dem 5. Auftrag — eine einzige launische Erstbewertung prägt das Profil nicht dauerhaft.' },
+    { titel:'Manuelle Moderation während der Pilotphase', text:'Solange der Pilot läuft, prüfen wir jede Bewertung von Hand, bevor sie veröffentlicht wird — nicht automatisch live.' },
+  ];
+  return (
+    <div className="app-wrap">
+      <header className="header">
+        <div className="header-inner">
+          <button className="btn-ghost" style={{padding:0,fontSize:12.5}} onClick={onClose}>← Zurück</button>
+          <div className="logo-loc">FÜR PARTNERBETRIEBE</div>
+        </div>
+      </header>
+      <div className="content" style={{paddingTop:28}}>
+        <div className="section" style={{paddingTop:0}}>
+          <div className="disp" style={{fontSize:24,fontWeight:600,color:'var(--ink)',marginBottom:10,lineHeight:1.25}}>Wie unser Bewertungssystem Betriebe schützt</div>
+          <div style={{fontSize:13.5,color:'var(--ink-soft)',lineHeight:1.65,marginBottom:20}}>
+            Würzburg ist klein. Ein einziger schlechter Eintrag kann für einen etablierten Betrieb hart wirken — deshalb ist unser System bewusst nicht wie bei Google oder anderen Plattformen aufgebaut, wo jeder anonym urteilen kann.
+          </div>
+        </div>
+        <div className="section" style={{paddingTop:0}}>
+          {punkte.map((p,i)=>(
+            <div key={i} className="card" style={{padding:'16px',marginBottom:10}}>
+              <div style={{display:'flex',alignItems:'flex-start',gap:11}}>
+                <Seal/>
+                <div>
+                  <div style={{fontSize:13.5,fontWeight:600,color:'var(--ink)',marginBottom:5}}>{p.titel}</div>
+                  <div style={{fontSize:12.5,color:'var(--ink-faint)',lineHeight:1.55}}>{p.text}</div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="info-box" style={{marginBottom:24}}>
+          <Seal/>
+          <div style={{fontSize:11.5,color:'var(--slate-deep)',fontWeight:500,lineHeight:1.55}}>Ziel: Betriebe, die gute Arbeit leisten, sollen sich auf der Plattform sicher fühlen — nicht eine einzige Bewertung soll über ihren Platz entscheiden.</div>
+        </div>
+        <button className="btn-p" style={{width:'100%',marginBottom:40}} onClick={onClose}>Zurück zur App</button>
+      </div>
+    </div>
+  );
+}
+
+/* ── ANGEBOTSERSTELLUNG (Punkt T — automatische Zusatzleistungs-Vorschläge) ──── */
+function AngebotErstellenModal({anfrage,onClose,onSubmit}){
+  const ObjTyp=OBJTYPEN.find(t=>t.id===anfrage.objekttyp);
+  const vorschlaege=(ZUSATZ_JE_TYP[anfrage.objekttyp]||ZUSATZ_ALLG).slice(0,4);
+  const [preis,setPreis]=useState(String(anfrage.wert||''));
+  const [ausgewaehlt,setAusgewaehlt]=useState(vorschlaege.slice(0,2));
+  const tog=z=>setAusgewaehlt(p=>p.includes(z)?p.filter(x=>x!==z):[...p,z]);
+  const kannSenden=preis&&Number(preis)>0;
+  return (
+    <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&onClose()}>
+      <div className="modal-sheet">
+        <div className="modal-handle"/>
+        <div className="modal-head">
+          <div>
+            <div style={{fontFamily:"'IBM Plex Mono',monospace",fontSize:9.5,fontWeight:600,color:'var(--ink-faint)',textTransform:'uppercase',letterSpacing:'.07em',marginBottom:3}}>Angebot erstellen</div>
+            <div className="modal-ttl">{anfrage.leistung}</div>
+          </div>
+          <button className="modal-close" onClick={onClose}>✕</button>
+        </div>
+        <div className="modal-body">
+          <div className="card" style={{marginBottom:16}}>
+            <div className="sum-row"><div className="sum-key">Objekt</div><div className="sum-val" style={{display:'inline-flex',alignItems:'center',gap:5,justifyContent:'flex-end'}}>{anfrage.objekt} {ObjTyp&&<ObjTyp.icon size={14}/>}</div></div>
+            <div className="sum-row"><div className="sum-key">Fläche</div><div className="sum-val">{anfrage.flaeche}</div></div>
+          </div>
+          <div className="inp-wrap">
+            <label className="inp-lbl">Dein Angebotspreis (€) *</label>
+            <input className="inp" type="number" placeholder="z.B. 145" value={preis} onChange={e=>setPreis(e.target.value)}/>
+          </div>
+          <div className="inp-wrap" style={{marginBottom:0}}>
+            <label className="inp-lbl">Vorgeschlagene Zusatzleistungen</label>
+            <div style={{fontSize:11,color:'var(--ink-faint)',marginBottom:9,lineHeight:1.5}}>Automatisch passend zum Objekttyp „{ObjTyp?.label}" vorgeschlagen — bei Bedarf anpassen.</div>
+            <div className="card">
+              {vorschlaege.map((z,i)=>(
+                <div key={i} className="cb-row" onClick={()=>tog(z)}>
+                  <div className={`cb-box${ausgewaehlt.includes(z)?' on':''}`}>{ausgewaehlt.includes(z)&&'✓'}</div>
+                  <div className={`cb-lbl${ausgewaehlt.includes(z)?' on':''}`}>{z}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="modal-foot">
+          <button className="btn-p brass" style={{width:'100%'}} disabled={!kannSenden} onClick={()=>onSubmit({...anfrage,angebotspreis:Number(preis),zusatzleistungen:ausgewaehlt})}>Angebot abgeben</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── VERFÜGBARKEITS-KALENDER (Punkt T, Wochenraster, antippbar) ──────────────── */
+function VerfuegbarkeitsWoche(){
+  const [tage,setTage]=useState({Mo:true,Di:true,Mi:true,Do:true,Fr:true,Sa:false,So:false});
+  const toggle=t=>setTage(p=>({...p,[t]:!p[t]}));
+  return (
+    <div style={{display:'flex',gap:6}}>
+      {WOCHENTAGE.map(t=>(
+        <button key={t} onClick={()=>toggle(t)} style={{flex:1,padding:'10px 0',borderRadius:'var(--r-s)',border:`1px solid ${tage[t]?'var(--slate)':'var(--line)'}`,background:tage[t]?'var(--slate-tint)':'var(--surface)',textAlign:'center',transition:'all .15s'}}>
+          <div style={{fontSize:10.5,fontWeight:600,color:tage[t]?'var(--slate-deep)':'var(--ink-faint)'}}>{t}</div>
+          <div style={{fontSize:8,color:tage[t]?'var(--slate-deep)':'var(--ink-faint)',marginTop:3}}>{tage[t]?'frei':'belegt'}</div>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ── PARTNER-DASHBOARD (schlank) ─────────────────────────────────────────────── */
+function AuftragDetailScreen({auftrag,onBack,backLabel='← Zurück zu Aktive Aufträge',onMarkAbgeschlossen}){
+  const steps=[
+    { l:'Angenommen', done:true },
+    { l:'Termin steht', done:auftrag.datum!=='Termin folgt' },
+    { l:'Ausgeführt', done:false },
+  ];
+  const ObjTyp=OBJTYPEN.find(t=>t.id===auftrag.objekttyp);
+  const zugang=auftrag.zugangsart&&ZUGANGSART_INFO[auftrag.zugangsart.typ];
+  const aktuellerStatus=auftrag.status&&MEIN_AUFTRAG_STATUS_MAP[auftrag.status];
+  return (
+    <div className="content fade-up" style={{paddingTop:22}}>
+      <button className="btn-ghost" style={{padding:0,marginBottom:18}} onClick={onBack}>{backLabel}</button>
+      <div className="section" style={{paddingTop:0}}>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:14,gap:10}}>
+          <div className="disp" style={{fontSize:21,fontWeight:600,color:'var(--ink)'}}>{auftrag.leistung}</div>
+          <div className="obj-id-badge">{auftrag.id}</div>
+        </div>
+        {aktuellerStatus&&(
+          <div style={{display:'inline-flex',alignItems:'center',gap:7,background:'var(--surface-sunk)',borderRadius:20,padding:'7px 14px',marginBottom:14}}>
+            <div style={{width:9,height:9,borderRadius:'50%',background:aktuellerStatus.farbe,flexShrink:0}}/>
+            <div style={{fontSize:12.5,fontWeight:600,color:aktuellerStatus.textfarbe}}>{aktuellerStatus.label}</div>
+          </div>
+        )}
+        <div className="card">
+          <div className="sum-row"><div className="sum-key">Objekt</div><div className="sum-val">{auftrag.objekt}</div></div>
+          {ObjTyp&&<div className="sum-row"><div className="sum-key">Objekttyp</div><div className="sum-val" style={{display:'inline-flex',alignItems:'center',gap:5,justifyContent:'flex-end'}}><ObjTyp.icon size={14}/> {ObjTyp.label}</div></div>}
+          {auftrag.zusatzleistungen&&auftrag.zusatzleistungen.length>0&&<div className="sum-row" style={{alignItems:'flex-start'}}><div className="sum-key">Zusatzleistungen</div><div className="sum-val" style={{textAlign:'right'}}>{auftrag.zusatzleistungen.join(' · ')}</div></div>}
+          {zugang&&(
+            <div className="sum-row" style={{alignItems:'flex-start'}}>
+              <div className="sum-key">Zugangsart</div>
+              <div style={{textAlign:'right'}}>
+                <div className="sum-val" style={{display:'inline-flex',alignItems:'center',gap:5,justifyContent:'flex-end'}}><zugang.icon size={14}/> {zugang.label}</div>
+                {auftrag.zugangsart.vorOrtMuster&&<div style={{fontSize:10.5,color:'var(--ink-faint)',marginTop:3}}>{VOR_ORT_MUSTER_LABEL[auftrag.zugangsart.vorOrtMuster]}{auftrag.zugangsart.vorOrtTage?.length>0?` · ${auftrag.zugangsart.vorOrtTage.join(', ')}`:''}</div>}
+              </div>
+            </div>
+          )}
+          <div className="sum-row"><div className="sum-key">Termin</div><div className="sum-val">{auftrag.datum}</div></div>
+          <div className="sum-row"><div className="sum-key">Auftragswert</div><div className="sum-val">{auftrag.wert} € (Beispielwert)</div></div>
+          {auftrag.angebot&&(
+            <div className="sum-row" style={{alignItems:'flex-start'}}>
+              <div className="sum-key">Partnerbetrieb</div>
+              <div style={{textAlign:'right'}}>
+                <div className="sum-val">{auftrag.angebot.firma}</div>
+                <div style={{display:'flex',alignItems:'center',gap:6,justifyContent:'flex-end',marginTop:4}}>
+                  <span className="rang-badge">{auftrag.angebot.rang}</span>
+                  <span style={{fontSize:11,color:'var(--ink-faint)'}}>★ {auftrag.angebot.sterne}</span>
+                </div>
+              </div>
+            </div>
+          )}
+          <div className="sum-row" style={{alignItems:'flex-start'}}>
+            <div className="sum-key">Adresse</div>
+            <div style={{textAlign:'right'}}>
+              <div className="sum-val"><AdresseBlock adresse={auftrag.adresse} style={{textAlign:'right'}}/></div>
+              <div style={{fontSize:10.5,color:'var(--ink-faint)',marginTop:3,display:'flex',alignItems:'center',gap:4,justifyContent:'flex-end'}}>{adresseVollstaendig(auftrag.adresse)?<><IconLockOpen size={12}/> Adresse freigegeben</>:<><IconLock size={12}/> Noch nicht freigegeben</>}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="section">
+        <div className="sec-title">Status</div>
+        <div className="card" style={{padding:'15px 17px'}}>
+          {steps.map((s,i)=>{
+            const active=!s.done&&steps.slice(0,i).every(p=>p.done);
+            return (
+              <div key={i} style={{display:'flex',gap:11,alignItems:'flex-start',marginBottom:i<steps.length-1?13:0}}>
+                <div style={{width:9,height:9,borderRadius:'50%',marginTop:4,flexShrink:0,background:active?'var(--brass)':s.done?'var(--slate)':'var(--line)',position:'relative'}}>
+                  {active&&<div style={{position:'absolute',inset:-4,border:'1.3px solid var(--brass)',borderRadius:'50%'}}/>}
+                </div>
+                <div style={{fontSize:13,fontWeight:s.done||active?600:400,color:s.done||active?'var(--ink)':'var(--ink-faint)'}}>{s.l}</div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      {onMarkAbgeschlossen&&(
+        <div className="section">
+          <div style={{fontFamily:"'IBM Plex Mono',monospace",fontSize:9.5,color:'var(--ink-faint)',fontWeight:600,textTransform:'uppercase',letterSpacing:'.06em',marginBottom:8}}>Nur für die Vorführung</div>
+          <button className="btn-s" style={{width:'100%'}} onClick={()=>onMarkAbgeschlossen(auftrag)}>Auftrag als abgeschlossen markieren</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PartnerMonatsberichtScreen({onBack}){
+  return (
+    <div className="content fade-up" style={{paddingTop:22}}>
+      <button className="btn-ghost" style={{padding:0,marginBottom:18}} onClick={onBack}>← Zurück zum Dashboard</button>
+      <div className="section" style={{paddingTop:0}}>
+        <div className="disp" style={{fontSize:22,fontWeight:600,color:'var(--ink)',marginBottom:4}}>Monatsübersicht</div>
+        <div style={{fontFamily:"'IBM Plex Mono',monospace",fontSize:10.5,color:'var(--ink-faint)',textTransform:'uppercase',letterSpacing:'.05em',marginBottom:18}}>Juli 2026 · {DEMO_PARTNER.firma}</div>
+        <div className="card">
+          <div className="sum-row"><div className="sum-key">Ausgeführte Aufträge</div><div className="sum-val">14</div></div>
+          <div className="sum-row"><div className="sum-key">Bruttoumsatz</div><div className="sum-val">1.870 € (Beispielwert)</div></div>
+          <div className="sum-row"><div className="sum-key">Servicegebühr (12%)</div><div className="sum-val">−224 €</div></div>
+          <div className="sum-row"><div className="sum-key">Ausgezahlt</div><div className="sum-val">1.646 €</div></div>
+          <div className="sum-row"><div className="sum-key">Ø Bewertung</div><div className="sum-val">4,6 ★</div></div>
+        </div>
+        <div className="info-box" style={{marginTop:14,marginBottom:30}}>
+          <Seal/>
+          <div style={{fontSize:11,color:'var(--slate-deep)',fontWeight:500,lineHeight:1.5}}>Demo-Ansicht — alle Werte sind feste Beispielwerte, nicht aus echten Aufträgen berechnet.</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PartnerDashboard({anfragen,auftraege,onAccept,onDecline,onOpenRatingInfo,onLogo,onMarkAbgeschlossen}){
+  const rangIndex=RANG_STUFEN.indexOf(DEMO_PARTNER.rang);
+  const naechsteStufe=RANG_SCHWELLEN[rangIndex+1];
+  const [ausgewaehlterAuftrag,setAusgewaehlterAuftrag]=useState(null);
+  const [zeigeMonatsbericht,setZeigeMonatsbericht]=useState(false);
+  const [angebotAnfrage,setAngebotAnfrage]=useState(null);
+  const st=DEMO_PARTNER_STATS;
+
+  /* Rang-Fortschritt: Aufträge-Anteil ist der begrenzende Faktor, sobald die
+     Ø-Bewertungsschwelle bereits erreicht ist (hier der Fall) — dann zeigt der
+     Ring den Auftrags-Fortschritt zur nächsten Stufe. */
+  const rangPercent=naechsteStufe?Math.min(100,(st.auftraegeGesamt12M/naechsteStufe.auftraege)*100):100;
+  const sterneErreicht=naechsteStufe&&Number(String(DEMO_PARTNER.sterne).replace(',','.'))>=Number(naechsteStufe.sterne.replace(',','.'));
+  const restAuftraege=naechsteStufe?Math.max(0,naechsteStufe.auftraege-st.auftraegeGesamt12M):0;
+
+  const bruttoLetzterMonat=1870;
+  const ersparnisMin=Math.round(bruttoLetzterMonat*(st.gebuehrAktuell-st.gebuehrNaechsteBis)/100);
+  const ersparnisMax=Math.round(bruttoLetzterMonat*(st.gebuehrAktuell-st.gebuehrNaechsteVon)/100);
+
+  const handleAngebotAbgeben=angebotDaten=>{
+    setAngebotAnfrage(null);
+    onAccept(angebotDaten);
+  };
+
+  return (
+    <>
+      <header className="header">
+        <div className="header-inner">
+          <div className="logo-wrap clickable" onClick={onLogo}>
+            <div className="logo-mark"/>
+            <div><div className="logo-name">Mainu</div><div className="logo-loc">PARTNERBEREICH · {DEMO_PARTNER.firma.toUpperCase()}</div></div>
+          </div>
+        </div>
+      </header>
+      {ausgewaehlterAuftrag?(
+        <AuftragDetailScreen auftrag={ausgewaehlterAuftrag} onBack={()=>setAusgewaehlterAuftrag(null)} onMarkAbgeschlossen={onMarkAbgeschlossen}/>
+      ):zeigeMonatsbericht?(
+        <PartnerMonatsberichtScreen onBack={()=>setZeigeMonatsbericht(false)}/>
+      ):(
+      <div className="content" style={{paddingTop:22}}>
+
+        <div className="section" style={{paddingTop:0}}>
+          <div className="sec-title">Anfragen-Posteingang</div>
+          {anfragen.length===0&&<div style={{fontSize:12.5,color:'var(--ink-faint)',padding:'6px 2px'}}>Keine neuen Anfragen.</div>}
+          <div className="grid-2">
+            {anfragen.map(a=>(
+              <div key={a.id} className="card" style={{padding:'15px',marginBottom:9}}>
+                <div style={{fontSize:13.5,fontWeight:600,marginBottom:3}}>{a.leistung}</div>
+                <div style={{fontSize:11.5,color:'var(--ink-faint)'}}>{a.objekt} · {a.flaeche}</div>
+                <div style={{fontSize:10.5,color:'var(--ink-faint)',marginTop:5,display:'flex',alignItems:'center',gap:4}}><IconLock size={12}/> Adresse wird nach Zusage freigegeben</div>
+                <div style={{display:'flex',gap:8,marginTop:12}}>
+                  <button className="btn-p brass" style={{flex:1,padding:'10px',fontSize:12.5}} onClick={()=>setAngebotAnfrage(a)}>Annehmen</button>
+                  <button className="btn-s" style={{flex:1,padding:'10px',fontSize:12.5}} onClick={()=>onDecline(a)}>Ablehnen</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="section">
+          <div className="sec-title">Aktive Aufträge</div>
+          {auftraege.length===0
+            ?<div style={{fontSize:12.5,color:'var(--ink-faint)',padding:'6px 2px'}}>Noch keine aktiven Aufträge.</div>
+            :<div className="card">
+              {auftraege.map(a=>(
+                <div key={a.id} className="sum-row" style={{alignItems:'center',cursor:'pointer'}} onClick={()=>setAusgewaehlterAuftrag(a)}>
+                  <div>
+                    <div style={{fontSize:13,fontWeight:600,color:'var(--ink)'}}>{a.leistung}</div>
+                    <div style={{fontSize:11,color:'var(--ink-faint)',marginTop:2}}>{a.objekt}</div>
+                  </div>
+                  <div style={{textAlign:'right'}}>
+                    <div className="obj-id-badge">{a.id}</div>
+                    <div style={{fontSize:10.5,color:'var(--ink-faint)',marginTop:4}}>{a.datum}</div>
+                  </div>
+                </div>
+              ))}
+            </div>}
+        </div>
+
+        <div className="section">
+          <div className="sec-title">Dein Rang</div>
+          <div className="card" style={{padding:'18px 16px'}}>
+            {naechsteStufe?(
+              <ProgressRing percent={rangPercent} label={`Auf dem Weg zu ${naechsteStufe.name}`} sublabel={restAuftraege>0?`noch ${restAuftraege} Auftrag${restAuftraege===1?'':'e'} · Ø ${naechsteStufe.sterne} ★ ${sterneErreicht?'bereits erreicht':'noch nicht erreicht'} (aktuell ${DEMO_PARTNER.sterne} ★, rollierend 12 Monate)`:'Alle Schwellen erreicht'}/>
+            ):(
+              <div style={{fontSize:13,fontWeight:600,color:'var(--ink)'}}>Höchster Rang erreicht — Diamantrein</div>
+            )}
+            <div className="progress-steps" style={{padding:0,marginTop:18}}>
+              {RANG_STUFEN.map((r,i)=>(
+                <React.Fragment key={r}>
+                  <div className="p-step">
+                    <div className={`p-dot${i<rangIndex?' done':i===rangIndex?' active':''}`}/>
+                    <div className={`p-lbl${i===rangIndex?' active':''}`}>{r}</div>
+                  </div>
+                  {i<RANG_STUFEN.length-1&&<div className={`p-line${i<rangIndex?' done':''}`}/>}
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+          <button className="btn-ghost" style={{marginTop:10}} onClick={()=>setZeigeMonatsbericht(true)}>Monatsübersicht ansehen →</button>
+          <button className="btn-ghost" style={{marginTop:4}} onClick={onOpenRatingInfo}>So funktioniert unser Bewertungssystem →</button>
+        </div>
+
+        <div className="section">
+          <div className="sec-title">Servicegebühr &amp; Umsatz-Cap</div>
+          <div className="card" style={{padding:'16px'}}>
+            <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:4}}>
+              <div>
+                <div style={{fontSize:13,fontWeight:600,color:'var(--ink)'}}>Firmenklasse {st.firmenklasse}</div>
+                <div style={{fontSize:11.5,color:'var(--ink-faint)',marginTop:2}}>Aktuelle Servicegebühr: {st.gebuehrAktuell}%</div>
+              </div>
+              <span className="rang-badge">{st.gebuehrAktuell}%</span>
+            </div>
+            <div style={{fontSize:11.5,color:'var(--slate-deep)',background:'var(--slate-tint)',borderRadius:'var(--r-s)',padding:'10px 12px',marginTop:10,lineHeight:1.5}}>
+              Nächste Klasse <b>{st.naechsteKlasse}</b> ({st.gebuehrNaechsteVon}–{st.gebuehrNaechsteBis}%): bei gleichem Umsatz ca. <b>{ersparnisMin}–{ersparnisMax} € weniger Servicegebühr</b> pro Monat.
+            </div>
+          </div>
+          <div className="card" style={{padding:'16px',marginTop:9}}>
+            <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:9}}>
+              <div style={{fontSize:13,fontWeight:600,color:'var(--ink)'}}>Umsatz-Cap-Tracker</div>
+              <div style={{fontSize:12.5,fontWeight:700,color:'var(--ink)'}}>{st.umsatzCapProzent}%</div>
+            </div>
+            <CapBar percent={st.umsatzCapProzent}/>
+            <div style={{fontSize:10.5,color:'var(--ink-faint)',marginTop:8,lineHeight:1.5}}>Grenze liegt bei 60–70% Umsatzanteil aus einer Quelle (Scheinselbstständigkeits-Schutz). Neue Anfragen werden bei Annäherung automatisch gedrosselt.</div>
+          </div>
+        </div>
+
+        <div className="section">
+          <div className="sec-title">Bewertungsverlauf</div>
+          <div className="card" style={{padding:'16px',display:'flex',alignItems:'center',gap:16}}>
+            <Sparkline data={DEMO_BEWERTUNGSVERLAUF}/>
+            <div>
+              <div className="disp" style={{fontSize:22,fontWeight:600,color:'var(--ink)',lineHeight:1}}>{DEMO_PARTNER.sterne} ★</div>
+              <div style={{fontSize:10.5,color:'var(--ink-faint)',marginTop:4}}>Ø letzte 12 Monate</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="section">
+          <div className="sec-title">Auszahlungen</div>
+          <div className="card">
+            {DEMO_PAYOUTS.map((p,i)=>(
+              <div key={i} className="sum-row">
+                <div>
+                  <div style={{fontSize:12.5,fontWeight:600,color:'var(--ink)'}}>{p.datum}</div>
+                  <div style={{fontFamily:"'IBM Plex Mono',monospace",fontSize:9.5,color:'var(--ink-faint)',marginTop:2}}>{p.ref}</div>
+                </div>
+                <div style={{textAlign:'right'}}>
+                  <div className="sum-val">{p.betrag} €</div>
+                  <div style={{fontSize:9.5,color:'var(--slate-deep)',marginTop:2,fontWeight:600}}>Ausgezahlt</div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div style={{fontSize:10.5,color:'var(--ink-faint)',marginTop:8}}>Demo-Ansicht — Auszahlung über Stripe, feste Beispielwerte.</div>
+        </div>
+
+        {st.mitarbeiterzahl>1&&<div className="section">
+          <div className="sec-title">Team &amp; Einsatzplanung</div>
+          <div className="card">
+            {DEMO_CREW.map((c,i)=>(
+              <div key={i} className="sum-row"><div className="sum-key" style={{textTransform:'none',fontSize:12.5}}>{c.name}</div><div className="sum-val">{c.rolle}</div></div>
+            ))}
+          </div>
+          {auftraege.length>0&&<div style={{fontSize:11,color:'var(--ink-faint)',marginTop:8,lineHeight:1.5}}>Zugewiesen für {auftraege[0].id}: {DEMO_CREW.slice(0,2).map(c=>c.name).join(', ')}.</div>}
+        </div>}
+
+        <div className="section">
+          <div className="sec-title">Verfügbarkeit diese Woche</div>
+          <VerfuegbarkeitsWoche/>
+        </div>
+
+        <div className="section">
+          <div className="sec-title">Portfolio — bisherige Arbeiten</div>
+          <div style={{fontSize:11,color:'var(--ink-faint)',marginBottom:9,lineHeight:1.5}}>Eigene Referenzfotos, getrennt von den Pflicht-Vorher-/Nachher-Fotos je Auftrag.</div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:8}}>
+            {DEMO_PORTFOLIO_FOTOS.map((src,i)=><img key={i} src={src} alt="" loading="lazy" style={{width:'100%',height:84,objectFit:'cover',borderRadius:'var(--r-s)'}}/>)}
+          </div>
+        </div>
+
+        <div className="section">
+          <div style={{display:'flex',gap:9}}>
+            <StatTile label="Reaktionszeit" value={`Ø ${st.reaktionszeitStunden} Std.`} sub="Über alle Anfragen der letzten 30 Tage"/>
+            <StatTile label="sevDesk">
+              <div style={{display:'flex',alignItems:'center',gap:7,marginTop:2}}>
+                <div style={{width:8,height:8,borderRadius:'50%',background:st.sevDeskVerbunden?'var(--slate)':'var(--red)'}}/>
+                <div style={{fontSize:13,fontWeight:600,color:'var(--ink)'}}>{st.sevDeskVerbunden?'Verbunden':'Nicht verbunden'}</div>
+              </div>
+            </StatTile>
+          </div>
+        </div>
+
+      </div>
+      )}
+      {angebotAnfrage&&<AngebotErstellenModal anfrage={angebotAnfrage} onClose={()=>setAngebotAnfrage(null)} onSubmit={handleAngebotAbgeben}/>}
+    </>
+  );
+}
+
+/* ── HAUSVERWALTUNGS-MODUS (eigener Einstieg, nicht Teil des Rollen-Umschalters) ── */
+function MonatsberichtScreen({onBack}){
+  return (
+    <div className="content fade-up" style={{paddingTop:22}}>
+      <button className="btn-ghost" style={{padding:0,marginBottom:18}} onClick={onBack}>← Zurück zum Portfolio</button>
+      <div className="section" style={{paddingTop:0}}>
+        <div className="disp" style={{fontSize:22,fontWeight:600,color:'var(--ink)',marginBottom:4}}>Monatsbericht</div>
+        <div style={{fontFamily:"'IBM Plex Mono',monospace",fontSize:10.5,color:'var(--ink-faint)',textTransform:'uppercase',letterSpacing:'.05em',marginBottom:18}}>Juli 2026 · Musterverwaltung Würzburg</div>
+        <div className="card">
+          <div className="sum-row"><div className="sum-key">Betreute Objekte</div><div className="sum-val">3</div></div>
+          <div className="sum-row"><div className="sum-key">Durchgeführte Aufträge</div><div className="sum-val">11</div></div>
+          <div className="sum-row"><div className="sum-key">Ø Bearbeitungszeit</div><div className="sum-val">2,4 Std.</div></div>
+          <div className="sum-row"><div className="sum-key">Reklamationen</div><div className="sum-val">0</div></div>
+          <div className="sum-row"><div className="sum-key">Ø Bewertung</div><div className="sum-val">4,7 ★</div></div>
+        </div>
+        <div className="info-box" style={{marginTop:14,marginBottom:30}}>
+          <Seal/>
+          <div style={{fontSize:11,color:'var(--slate-deep)',fontWeight:500,lineHeight:1.5}}>Demo-Ansicht — alle Werte sind Beispielwerte für den Partner-Pitch, kein echter Report.</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ObjektDetailScreen({objekt,onBack,onOpenRahmenvertrag,onOpenTurnover}){
+  const st=STATUS_MAP[objekt.status];
+  const ObjIcon=OBJTYPEN.find(t=>t.id===objekt.typ)?.icon;
+  const dokumente=DEMO_DOKUMENTE[objekt.id]||[];
+  return (
+    <div className="content fade-up" style={{paddingTop:22}}>
+      <button className="btn-ghost" style={{padding:0,marginBottom:18}} onClick={onBack}>← Zurück zum Portfolio</button>
+      <div className="section" style={{paddingTop:0}}>
+        <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:14}}>
+          <div style={{color:'var(--ink)'}}>{ObjIcon&&<ObjIcon size={28}/>}</div>
+          <div style={{flex:1,minWidth:0}}>
+            <div className="disp" style={{fontSize:20,fontWeight:600,color:'var(--ink)'}}>{objekt.bezeichnung}</div>
+            <div className="obj-id-badge" style={{marginTop:5}}>{objekt.id}</div>
+          </div>
+        </div>
+        <div style={{display:'inline-flex',alignItems:'center',gap:7,background:'var(--surface-sunk)',borderRadius:20,padding:'7px 14px',marginBottom:14}}>
+          <div style={{width:9,height:9,borderRadius:'50%',background:st.farbe,flexShrink:0}}/>
+          <div style={{fontSize:12.5,fontWeight:600,color:st.textfarbe}}>{st.label}</div>
+        </div>
+        <div className="card">
+          <div className="sum-row"><div className="sum-key">Fläche</div><div className="sum-val">{objekt.flaeche} m²</div></div>
+          <div className="sum-row"><div className="sum-key">Bauart</div><div className="sum-val">{objekt.bauart}</div></div>
+          <div className="sum-row"><div className="sum-key">Rahmenvertrag</div><div className="sum-val">{objekt.rahmenvertrag?'Aktiv':'Kein Rahmenvertrag'}</div></div>
+        </div>
+        <div style={{display:'flex',gap:8,marginTop:9,flexWrap:'wrap'}}>
+          {objekt.rahmenvertrag&&<button className="btn-s" style={{flex:'1 1 auto',padding:'11px'}} onClick={()=>onOpenRahmenvertrag(objekt)}>Rahmenvertrag ansehen</button>}
+          {objekt.typ==='airbnb'&&<button className="btn-s" style={{flex:'1 1 auto',padding:'11px'}} onClick={()=>onOpenTurnover(objekt)}>Turnover-Kalender ansehen</button>}
+        </div>
+      </div>
+      <div className="section">
+        <div className="sec-title">Dokumentenablage</div>
+        <div className="card">
+          {dokumente.length===0&&<div style={{fontSize:12.5,color:'var(--ink-faint)',padding:'14px 16px'}}>Noch keine Dokumente hinterlegt.</div>}
+          {dokumente.map((d,i)=>(
+            <div key={i} className="sum-row" style={{alignItems:'center'}}>
+              <div style={{display:'flex',alignItems:'center',gap:9}}>
+                <IconLock size={13}/>
+                <div>
+                  <div style={{fontSize:12.5,fontWeight:600,color:'var(--ink)'}}>{d.name}</div>
+                  <div style={{fontSize:10,color:'var(--ink-faint)',marginTop:1}}>{d.typ} · {d.datum}</div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="section">
+        <div className="sec-title">Bisherige Einsätze</div>
+        <div className="card">
+          {objekt.verlauf.map((v,i)=>(
+            <div key={i} style={{padding:'12px 16px',borderBottom:i<objekt.verlauf.length-1?'1px solid var(--line-soft)':'none'}}>
+              <div style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+                <div>
+                  <div style={{fontSize:13,fontWeight:600,color:'var(--ink)'}}>{v.leistung}</div>
+                  <div style={{fontSize:11,color:'var(--ink-faint)',marginTop:2}}>{v.datum} · {v.firma}</div>
+                </div>
+                <div style={{textAlign:'right'}}>
+                  <div style={{display:'flex',alignItems:'center',gap:4,justifyContent:'flex-end'}}>
+                    <span style={{color:'var(--brass-deep)',fontSize:12}}>★</span>
+                    <span style={{fontSize:12.5,fontWeight:700}}>{v.sterne}</span>
+                  </div>
+                  <div style={{fontSize:10,color:'var(--ink-faint)',marginTop:3}}>{v.preis} € (Beispielwert)</div>
+                </div>
+              </div>
+              <VorherNachherFotos style={{marginTop:10}}/>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── RAHMENVERTRAG-VERWALTUNGSANSICHT (Punkt U) ──────────────────────────────── */
+function RahmenvertragScreen({objekt,onBack}){
+  const rv=DEMO_RAHMENVERTRAEGE[objekt.id];
+  return (
+    <div className="content fade-up" style={{paddingTop:22}}>
+      <button className="btn-ghost" style={{padding:0,marginBottom:18}} onClick={onBack}>← Zurück zum Objekt</button>
+      <div className="section" style={{paddingTop:0}}>
+        <div className="disp" style={{fontSize:21,fontWeight:600,color:'var(--ink)',marginBottom:4}}>Rahmenvertrag</div>
+        <div style={{fontFamily:"'IBM Plex Mono',monospace",fontSize:10.5,color:'var(--ink-faint)',textTransform:'uppercase',letterSpacing:'.05em',marginBottom:18}}>{objekt.bezeichnung}</div>
+        {rv?(<>
+          <div className="card">
+            <div className="sum-row"><div className="sum-key">Beginn</div><div className="sum-val">{rv.beginn}</div></div>
+            <div className="sum-row" style={{alignItems:'flex-start'}}><div className="sum-key">Laufzeit</div><div className="sum-val" style={{textAlign:'right'}}>{rv.laufzeit}</div></div>
+            <div className="sum-row"><div className="sum-key">Kündigung</div><div className="sum-val" style={{textAlign:'right'}}>{rv.kuendigung}</div></div>
+            <div className="sum-row" style={{alignItems:'flex-start'}}><div className="sum-key">Rhythmus</div><div className="sum-val" style={{textAlign:'right'}}>{rv.rhythmus}</div></div>
+            <div className="sum-row" style={{alignItems:'flex-start'}}><div className="sum-key">Konditionen</div><div className="sum-val" style={{textAlign:'right'}}>{rv.konditionen}</div></div>
+          </div>
+          <div style={{display:'flex',alignItems:'center',gap:10,background:'var(--surface-sunk)',borderRadius:'var(--r-s)',padding:'12px 14px',marginTop:10}}>
+            <IconLock size={14}/>
+            <div style={{fontSize:12,color:'var(--ink)',fontWeight:600}}>{rv.dokument}</div>
+          </div>
+        </>):(
+          <div style={{fontSize:12.5,color:'var(--ink-faint)'}}>Kein Rahmenvertrag hinterlegt.</div>
+        )}
+        <div className="info-box" style={{marginTop:14}}>
+          <Seal/>
+          <div style={{fontSize:11,color:'var(--slate-deep)',fontWeight:500,lineHeight:1.5}}>Demo-Ansicht — Vertragsdaten sind Beispielwerte, kein rechtsverbindlicher Vertrag.</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── WIEDERKEHRENDE BUCHUNG FÜR MEHRERE OBJEKTE (Punkt U) ────────────────────── */
+function WiederkehrendeBuchungScreen({onBack}){
+  const [objekte,setObjekte]=useState([]);
+  const [reinigungsart,setReinigungsart]=useState('');
+  const [rhythmus,setRhythmus]=useState('woechentlich');
+  const [wochentag,setWochentag]=useState('Mo');
+  const [start,setStart]=useState('');
+  const [abgeschickt,setAbgeschickt]=useState(false);
+  const toggleObjekt=id=>setObjekte(p=>p.includes(id)?p.filter(x=>x!==id):[...p,id]);
+  const kannAbsenden=objekte.length>0&&reinigungsart.trim()&&start;
+  const rhythmusLabel={woechentlich:'wöchentlich',['14tage']:'alle 14 Tage',monatlich:'monatlich'};
+
+  if(abgeschickt){
+    return (
+      <div className="content fade-up" style={{paddingTop:22}}>
+        <div className="confirm-wrap" style={{padding:'44px 0'}}>
+          <div className="confirm-seal"><span>✓</span></div>
+          <div className="disp" style={{fontSize:21,fontWeight:600,color:'var(--ink)',marginBottom:9}}>Wiederkehrende Buchung eingerichtet</div>
+          <div style={{fontSize:13,color:'var(--ink-faint)',lineHeight:1.6,maxWidth:320,margin:'0 auto 26px'}}>{objekte.length} Objekt{objekte.length>1?'e':''} laufen ab {start} {rhythmusLabel[rhythmus]}, jeweils {wochentag}s.</div>
+          <button className="btn-p" style={{width:'100%'}} onClick={onBack}>Zurück zum Portfolio</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="content fade-up" style={{paddingTop:22}}>
+      <button className="btn-ghost" style={{padding:0,marginBottom:18}} onClick={onBack}>← Zurück zum Portfolio</button>
+      <div className="section" style={{paddingTop:0}}>
+        <div className="disp" style={{fontSize:21,fontWeight:600,color:'var(--ink)',marginBottom:8}}>Wiederkehrende Buchung einrichten</div>
+        <div style={{fontSize:13,color:'var(--ink-soft)',lineHeight:1.6,marginBottom:20}}>Gilt für mehrere Objekte gleichzeitig — ein Rhythmus statt Einzelbuchungen.</div>
+        <div className="inp-wrap">
+          <label className="inp-lbl">Objekte auswählen</label>
+          <div className="chip-row">
+            {DEMO_PORTFOLIO.map(o=>(
+              <button key={o.id} className={`chip${objekte.includes(o.id)?' sel':''}`} onClick={()=>toggleObjekt(o.id)}>{o.bezeichnung}</button>
+            ))}
+          </div>
+        </div>
+        <div className="inp-wrap">
+          <label className="inp-lbl">Reinigungsart</label>
+          <input className="inp" placeholder="z.B. Treppenhausreinigung" value={reinigungsart} onChange={e=>setReinigungsart(e.target.value)}/>
+        </div>
+        <div className="inp-wrap">
+          <label className="inp-lbl">Rhythmus</label>
+          <Seg opts={[{v:'woechentlich',l:'Wöchentlich'},{v:'14tage',l:'14-tägig'},{v:'monatlich',l:'Monatlich'}]} val={rhythmus} set={setRhythmus}/>
+        </div>
+        <div className="inp-wrap">
+          <label className="inp-lbl">Wochentag</label>
+          <div className="chip-row">
+            {WOCHENTAGE.map(t=><button key={t} className={`chip${wochentag===t?' sel':''}`} onClick={()=>setWochentag(t)}>{t}</button>)}
+          </div>
+        </div>
+        <div className="inp-wrap" style={{marginBottom:0}}>
+          <label className="inp-lbl">Startdatum</label>
+          <input className="inp" type="date" value={start} onChange={e=>setStart(e.target.value)}/>
+        </div>
+      </div>
+      <div className="section">
+        <button className="btn-p brass" style={{width:'100%'}} disabled={!kannAbsenden} onClick={()=>setAbgeschickt(true)}>Wiederkehrende Buchung aktivieren</button>
+      </div>
+    </div>
+  );
+}
+
+/* ── KOSTENÜBERSICHT & VORMONATSVERGLEICH (Punkt U) ──────────────────────────── */
+function KostenuebersichtScreen({onBack}){
+  const monate=DEMO_KOSTEN_MONATE;
+  const abgeschlossen=monate.slice(0,-1);
+  const aktuell=abgeschlossen[abgeschlossen.length-1];
+  const vormonat=abgeschlossen[abgeschlossen.length-2];
+  const delta=Math.round(((aktuell.value-vormonat.value)/vormonat.value)*100);
+  const laufenderMonat=monate[monate.length-1];
+  return (
+    <div className="content fade-up" style={{paddingTop:22}}>
+      <button className="btn-ghost" style={{padding:0,marginBottom:18}} onClick={onBack}>← Zurück zum Portfolio</button>
+      <div className="section" style={{paddingTop:0}}>
+        <div className="disp" style={{fontSize:21,fontWeight:600,color:'var(--ink)',marginBottom:4}}>Kostenübersicht</div>
+        <div style={{fontFamily:"'IBM Plex Mono',monospace",fontSize:10.5,color:'var(--ink-faint)',textTransform:'uppercase',letterSpacing:'.05em',marginBottom:18}}>Über alle Objekte · letzte 6 Monate</div>
+        <div className="card" style={{padding:'18px 16px',overflowX:'auto'}}>
+          <BarChart data={monate}/>
+        </div>
+        <div style={{display:'flex',alignItems:'center',gap:8,marginTop:12,flexWrap:'wrap'}}>
+          <div style={{fontSize:13,fontWeight:700,color:delta>=0?'var(--brass-deep)':'var(--slate-deep)'}}>{delta>=0?'+':''}{delta}%</div>
+          <div style={{fontSize:12,color:'var(--ink-faint)'}}>ggü. Vormonat ({vormonat.label}: {vormonat.value} € → {aktuell.label}: {aktuell.value} €)</div>
+        </div>
+        <div style={{fontSize:11,color:'var(--ink-faint)',marginTop:6}}>{laufenderMonat.label} bisher: {laufenderMonat.value} € (laufender Monat, unvollständig)</div>
+      </div>
+      <div className="info-box" style={{marginTop:14,marginBottom:30}}>
+        <Seal/>
+        <div style={{fontSize:11,color:'var(--slate-deep)',fontWeight:500,lineHeight:1.5}}>Demo-Ansicht — Werte sind Beispielwerte, keine echten Abrechnungsdaten.</div>
+      </div>
+    </div>
+  );
+}
+
+/* ── STEUERLICHE ZUSAMMENFASSUNG / EXPORT (Punkt U, §35a EStG) ───────────────── */
+function SteuerExportScreen({onBack}){
+  const [exportiert,setExportiert]=useState(false);
+  const gesamtkosten=DEMO_KOSTEN_MONATE.reduce((s,m)=>s+m.value,0);
+  const arbeitskostenanteil=Math.round(gesamtkosten*0.6);
+  const absetzbar=Math.min(4000,Math.round(arbeitskostenanteil*0.2));
+  return (
+    <div className="content fade-up" style={{paddingTop:22}}>
+      <button className="btn-ghost" style={{padding:0,marginBottom:18}} onClick={onBack}>← Zurück zum Portfolio</button>
+      <div className="section" style={{paddingTop:0}}>
+        <div className="disp" style={{fontSize:21,fontWeight:600,color:'var(--ink)',marginBottom:4}}>Steuerliche Zusammenfassung</div>
+        <div style={{fontFamily:"'IBM Plex Mono',monospace",fontSize:10.5,color:'var(--ink-faint)',textTransform:'uppercase',letterSpacing:'.05em',marginBottom:18}}>§35a EStG · Haushaltsnahe Dienstleistungen · 2026 (bisher)</div>
+        <div className="card">
+          <div className="sum-row"><div className="sum-key">Gesamtkosten</div><div className="sum-val">{gesamtkosten} € (Beispielwert)</div></div>
+          <div className="sum-row" style={{alignItems:'flex-start'}}><div className="sum-key">Arbeitskostenanteil (geschätzt 60%)</div><div className="sum-val">{arbeitskostenanteil} €</div></div>
+          <div className="sum-row" style={{alignItems:'flex-start'}}><div className="sum-key">Absetzbar (20%, Deckel 4.000 €/Jahr)</div><div className="sum-val">{absetzbar} €</div></div>
+        </div>
+        <div className="info-box" style={{marginTop:10}}>
+          <Seal/>
+          <div style={{fontSize:11,color:'var(--slate-deep)',fontWeight:500,lineHeight:1.5}}>Schätzung, keine Steuerberatung. Für die Steuererklärung ist der tatsächliche Arbeitskostenanteil der jeweiligen Rechnung maßgeblich.</div>
+        </div>
+      </div>
+      <div className="section">
+        {exportiert?(
+          <div style={{display:'flex',alignItems:'center',gap:8,color:'var(--slate-deep)',fontSize:13,fontWeight:600}}><Seal/> PDF-Export vorbereitet (Demo)</div>
+        ):(
+          <button className="btn-p brass" style={{width:'100%'}} onClick={()=>setExportiert(true)}>Als PDF exportieren</button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ── AIRBNB-TURNOVER-KALENDER (Punkt U, visuell) ─────────────────────────────── */
+function AirbnbTurnoverScreen({objekt,onBack}){
+  const jahr=2026,monat=7; // August, 0-indexiert
+  const ersterTag=new Date(jahr,monat,1).getDay();
+  const offset=(ersterTag+6)%7; // Montag-first
+  const tageImMonat=new Date(jahr,monat+1,0).getDate();
+  const zellen=[...Array(offset).fill(null),...Array.from({length:tageImMonat},(_,i)=>i+1)];
+  const eventsByTag={};
+  DEMO_AIRBNB_TURNOVER.forEach(e=>{ (eventsByTag[e.tag]=eventsByTag[e.tag]||[]).push(e.typ); });
+  return (
+    <div className="content fade-up" style={{paddingTop:22}}>
+      <button className="btn-ghost" style={{padding:0,marginBottom:18}} onClick={onBack}>← Zurück zum Objekt</button>
+      <div className="section" style={{paddingTop:0}}>
+        <div className="disp" style={{fontSize:21,fontWeight:600,color:'var(--ink)',marginBottom:4}}>AirBnB-Turnover-Kalender</div>
+        <div style={{fontFamily:"'IBM Plex Mono',monospace",fontSize:10.5,color:'var(--ink-faint)',textTransform:'uppercase',letterSpacing:'.05em',marginBottom:16}}>{objekt.bezeichnung} · August 2026</div>
+        <div className="card" style={{padding:'16px'}}>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(7,1fr)',gap:4,marginBottom:6}}>
+            {WOCHENTAGE.map(t=><div key={t} style={{fontSize:9,fontWeight:600,color:'var(--ink-faint)',textAlign:'center',fontFamily:"'IBM Plex Mono',monospace"}}>{t}</div>)}
+          </div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(7,1fr)',gap:4}}>
+            {zellen.map((tag,i)=>(
+              <div key={i} style={{aspectRatio:'1',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',borderRadius:'var(--r-xs)',background:tag?'var(--surface-sunk)':'transparent'}}>
+                {tag&&<>
+                  <div style={{fontSize:10,fontWeight:600,color:'var(--ink)'}}>{tag}</div>
+                  <div style={{display:'flex',gap:2,marginTop:2}}>
+                    {(eventsByTag[tag]||[]).map((typ,j)=><div key={j} style={{width:5,height:5,borderRadius:'50%',background:TURNOVER_FARBE[typ]}}/>)}
+                  </div>
+                </>}
+              </div>
+            ))}
+          </div>
+        </div>
+        <div style={{display:'flex',gap:14,marginTop:12,flexWrap:'wrap'}}>
+          {Object.keys(TURNOVER_FARBE).map(k=>(
+            <div key={k} style={{display:'flex',alignItems:'center',gap:6}}>
+              <div style={{width:7,height:7,borderRadius:'50%',background:TURNOVER_FARBE[k]}}/>
+              <div style={{fontSize:11,color:'var(--ink-faint)'}}>{TURNOVER_LABEL[k]}</div>
+            </div>
+          ))}
+        </div>
+        <div className="info-box" style={{marginTop:14,marginBottom:30}}>
+          <Seal/>
+          <div style={{fontSize:11,color:'var(--slate-deep)',fontWeight:500,lineHeight:1.5}}>Automatisch aus dem iCal-Kalender der Buchungsplattform synchronisiert — Turnover-Reinigung wird direkt zwischen Check-out und nächstem Check-in eingeplant.</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── MÄNGEL-/SONDERAUFTRAGSMELDUNG (Punkt U, getrennt vom Buchungsflow) ──────── */
+const MANGEL_KATEGORIEN=['Wasserschaden','Elektrik','Schädlinge','Vandalismus','Sonstiges'];
+function MangelMeldenScreen({onBack}){
+  const [objektId,setObjektId]=useState('');
+  const [kategorie,setKategorie]=useState('');
+  const [dringlichkeit,setDringlichkeit]=useState('mittel');
+  const [beschreibung,setBeschreibung]=useState('');
+  const [abgeschickt,setAbgeschickt]=useState(false);
+  const kannSenden=objektId&&kategorie&&beschreibung.trim();
+
+  if(abgeschickt){
+    return (
+      <div className="content fade-up" style={{paddingTop:22}}>
+        <div className="confirm-wrap" style={{padding:'44px 0'}}>
+          <div className="confirm-seal"><span>✓</span></div>
+          <div className="disp" style={{fontSize:21,fontWeight:600,color:'var(--ink)',marginBottom:9}}>Meldung übermittelt</div>
+          <div style={{fontSize:13,color:'var(--ink-faint)',lineHeight:1.6,maxWidth:320,margin:'0 auto 26px'}}>Ein passender Betrieb meldet sich mit einer Einschätzung — getrennt vom normalen Buchungsflow.</div>
+          <button className="btn-p" style={{width:'100%'}} onClick={onBack}>Zurück zum Portfolio</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="content fade-up" style={{paddingTop:22}}>
+      <button className="btn-ghost" style={{padding:0,marginBottom:18}} onClick={onBack}>← Zurück zum Portfolio</button>
+      <div className="section" style={{paddingTop:0}}>
+        <div className="disp" style={{fontSize:21,fontWeight:600,color:'var(--ink)',marginBottom:8}}>Mangel / Sonderauftrag melden</div>
+        <div style={{fontSize:13,color:'var(--ink-soft)',lineHeight:1.6,marginBottom:20}}>Für außerplanmäßige Fälle — getrennt vom normalen Buchungsflow.</div>
+        <div className="inp-wrap">
+          <label className="inp-lbl">Objekt</label>
+          <select className="inp" value={objektId} onChange={e=>setObjektId(e.target.value)}>
+            <option value="">Bitte wählen…</option>
+            {DEMO_PORTFOLIO.map(o=><option key={o.id} value={o.id}>{o.bezeichnung}</option>)}
+          </select>
+        </div>
+        <div className="inp-wrap">
+          <label className="inp-lbl">Kategorie</label>
+          <div className="chip-row">
+            {MANGEL_KATEGORIEN.map(k=><button key={k} className={`chip${kategorie===k?' sel':''}`} onClick={()=>setKategorie(k)}>{k}</button>)}
+          </div>
+        </div>
+        <div className="inp-wrap">
+          <label className="inp-lbl">Dringlichkeit</label>
+          <Seg opts={[{v:'niedrig',l:'Niedrig'},{v:'mittel',l:'Mittel'},{v:'hoch',l:'Hoch'}]} val={dringlichkeit} set={setDringlichkeit}/>
+        </div>
+        <div className="inp-wrap">
+          <label className="inp-lbl">Beschreibung</label>
+          <textarea className="inp" placeholder="Was ist passiert?" value={beschreibung} onChange={e=>setBeschreibung(e.target.value)}/>
+        </div>
+        <div className="inp-wrap" style={{marginBottom:0}}>
+          <label className="inp-lbl">Fotos (optional)</label>
+          <div className="foto-row">
+            {[0,1,2].map(i=><div key={i} className="foto-ph"><IconCamera size={18}/><span>Foto</span></div>)}
+          </div>
+        </div>
+      </div>
+      <div className="section">
+        <button className="btn-p brass" style={{width:'100%'}} disabled={!kannSenden} onClick={()=>setAbgeschickt(true)}>Meldung absenden</button>
+      </div>
+    </div>
+  );
+}
+
+/* ── ANSPRECHPARTNER MIT UNTERSCHIEDLICHEN RECHTEN (Punkt U) ─────────────────── */
+function AnsprechpartnerScreen({onBack}){
+  const [kontakte,setKontakte]=useState(DEMO_ANSPRECHPARTNER);
+  const [zeigeForm,setZeigeForm]=useState(false);
+  const [name,setName]=useState('');
+  const [email,setEmail]=useState('');
+  const [rolle,setRolle]=useState('Bearbeiter');
+  const kannHinzufuegen=name.trim()&&email.trim();
+  const hinzufuegen=()=>{
+    setKontakte(p=>[...p,{name,email,rolle}]);
+    setName('');setEmail('');setRolle('Bearbeiter');setZeigeForm(false);
+  };
+  return (
+    <div className="content fade-up" style={{paddingTop:22}}>
+      <button className="btn-ghost" style={{padding:0,marginBottom:18}} onClick={onBack}>← Zurück zum Portfolio</button>
+      <div className="section" style={{paddingTop:0}}>
+        <div className="disp" style={{fontSize:21,fontWeight:600,color:'var(--ink)',marginBottom:16}}>Ansprechpartner</div>
+        <div className="card">
+          {kontakte.map((k,i)=>(
+            <div key={i} className="sum-row" style={{alignItems:'flex-start'}}>
+              <div>
+                <div style={{fontSize:13,fontWeight:600,color:'var(--ink)'}}>{k.name}</div>
+                <div style={{fontSize:11,color:'var(--ink-faint)',marginTop:2}}>{k.email}</div>
+              </div>
+              <div style={{textAlign:'right'}}>
+                <span className="rang-badge">{k.rolle}</span>
+                <div style={{fontSize:9.5,color:'var(--ink-faint)',marginTop:5,maxWidth:150,lineHeight:1.4}}>{ANSPRECHPARTNER_RECHTE[k.rolle]}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="section">
+        {zeigeForm?(
+          <div className="card" style={{padding:16}}>
+            <div className="inp-wrap"><label className="inp-lbl">Name</label><input className="inp" value={name} onChange={e=>setName(e.target.value)}/></div>
+            <div className="inp-wrap"><label className="inp-lbl">E-Mail</label><input className="inp" type="email" value={email} onChange={e=>setEmail(e.target.value)}/></div>
+            <div className="inp-wrap" style={{marginBottom:0}}>
+              <label className="inp-lbl">Rolle</label>
+              <Seg opts={[{v:'Admin',l:'Admin'},{v:'Bearbeiter',l:'Bearbeiter'},{v:'Nur Ansicht',l:'Nur Ansicht'}]} val={rolle} set={setRolle}/>
+            </div>
+            <button className="btn-p brass" style={{width:'100%',marginTop:14}} disabled={!kannHinzufuegen} onClick={hinzufuegen}>Ansprechpartner hinzufügen</button>
+          </div>
+        ):(
+          <button className="add-obj-btn" onClick={()=>setZeigeForm(true)}><span style={{fontSize:16}}>＋</span> Ansprechpartner hinzufügen</button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ── MASSEN-OBJEKTIMPORT PER CSV (Punkt U) ───────────────────────────────────── */
+const DEMO_CSV_PREVIEW=[
+  { bezeichnung:'MFH Ludwigstraße 8', adresse:'Ludwigstraße 8, 97070 Würzburg', typ:'Mehrfamilienhaus', flaeche:260 },
+  { bezeichnung:'Büro Juliuspromenade 12', adresse:'Juliuspromenade 12, 97070 Würzburg', typ:'Büro / Gewerbe', flaeche:95 },
+  { bezeichnung:'AirBnB Peterstirn 3', adresse:'Peterstirn 3, 97080 Würzburg', typ:'AirBnB / Ferienwohnung', flaeche:44 },
+];
+function CSVImportScreen({onBack}){
+  const [dateiGewaehlt,setDateiGewaehlt]=useState(false);
+  const [importiert,setImportiert]=useState(false);
+
+  if(importiert){
+    return (
+      <div className="content fade-up" style={{paddingTop:22}}>
+        <div className="confirm-wrap" style={{padding:'44px 0'}}>
+          <div className="confirm-seal"><span>✓</span></div>
+          <div className="disp" style={{fontSize:21,fontWeight:600,color:'var(--ink)',marginBottom:9}}>{DEMO_CSV_PREVIEW.length} Objekte importiert</div>
+          <div style={{fontSize:13,color:'var(--ink-faint)',lineHeight:1.6,maxWidth:320,margin:'0 auto 26px'}}>Demo-Ansicht — kein echter Import, feste Beispieldaten.</div>
+          <button className="btn-p" style={{width:'100%'}} onClick={onBack}>Zurück zum Portfolio</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="content fade-up" style={{paddingTop:22}}>
+      <button className="btn-ghost" style={{padding:0,marginBottom:18}} onClick={onBack}>← Zurück zum Portfolio</button>
+      <div className="section" style={{paddingTop:0}}>
+        <div className="disp" style={{fontSize:21,fontWeight:600,color:'var(--ink)',marginBottom:8}}>Objekte per CSV importieren</div>
+        <div style={{fontSize:13,color:'var(--ink-soft)',lineHeight:1.6,marginBottom:14}}>Statt jedes Objekt einzeln anzulegen — erwartete Spalten: Bezeichnung, Adresse, PLZ, Ort, Objekttyp, Fläche.</div>
+        <div onClick={()=>setDateiGewaehlt(true)} style={{border:'1px dashed var(--ink-faint)',borderRadius:'var(--r-s)',padding:'28px',textAlign:'center',cursor:'pointer',background:dateiGewaehlt?'var(--surface-sunk)':'transparent'}}>
+          <div style={{color:'var(--ink-faint)',display:'flex',justifyContent:'center',marginBottom:8}}><IconPackage size={24}/></div>
+          <div style={{fontSize:13,fontWeight:600,color:'var(--ink)'}}>{dateiGewaehlt?'objekte_import.csv ausgewählt':'CSV-Datei hierher ziehen oder auswählen'}</div>
+        </div>
+      </div>
+      {dateiGewaehlt&&<div className="section">
+        <div className="sec-title">Vorschau ({DEMO_CSV_PREVIEW.length} Zeilen)</div>
+        <div className="card">
+          {DEMO_CSV_PREVIEW.map((r,i)=>(
+            <div key={i} className="sum-row" style={{alignItems:'flex-start'}}>
+              <div>
+                <div style={{fontSize:12.5,fontWeight:600,color:'var(--ink)'}}>{r.bezeichnung}</div>
+                <div style={{fontSize:10.5,color:'var(--ink-faint)',marginTop:2}}>{r.adresse}</div>
+              </div>
+              <div style={{textAlign:'right',fontSize:11,color:'var(--ink-faint)'}}>{r.typ}<br/>{r.flaeche} m²</div>
+            </div>
+          ))}
+        </div>
+        <button className="btn-p brass" style={{width:'100%',marginTop:14}} onClick={()=>setImportiert(true)}>Import bestätigen</button>
+      </div>}
+    </div>
+  );
+}
+
+/* ── ESKALATIONS-/REKLAMATIONSHISTORIE (Punkt U, pro Objekt oder Betrieb) ────── */
+function EskalationshistorieScreen({onBack}){
+  const [ansicht,setAnsicht]=useState('objekt');
+  const gruppiert={};
+  DEMO_ESKALATIONEN.forEach(e=>{
+    const key=ansicht==='objekt'?e.objekt:e.betrieb;
+    (gruppiert[key]=gruppiert[key]||[]).push(e);
+  });
+  return (
+    <div className="content fade-up" style={{paddingTop:22}}>
+      <button className="btn-ghost" style={{padding:0,marginBottom:18}} onClick={onBack}>← Zurück zum Portfolio</button>
+      <div className="section" style={{paddingTop:0}}>
+        <div className="disp" style={{fontSize:21,fontWeight:600,color:'var(--ink)',marginBottom:14}}>Eskalations- &amp; Reklamationshistorie</div>
+        <Seg opts={[{v:'objekt',l:'Nach Objekt'},{v:'betrieb',l:'Nach Betrieb'}]} val={ansicht} set={setAnsicht}/>
+        {Object.entries(gruppiert).map(([key,liste])=>(
+          <div key={key} style={{marginTop:16}}>
+            <div style={{fontFamily:"'IBM Plex Mono',monospace",fontSize:10,fontWeight:600,color:'var(--ink-faint)',marginBottom:7,textTransform:'uppercase',letterSpacing:'.03em'}}>{key}</div>
+            <div className="card">
+              {liste.map(e=>{
+                const es=ESKALATION_STATUS[e.status];
+                return (
+                  <div key={e.id} style={{padding:'12px 16px',borderBottom:'1px solid var(--line-soft)'}}>
+                    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:5,gap:8}}>
+                      <div style={{fontSize:12.5,fontWeight:600,color:'var(--ink)'}}>{e.kategorie} · {e.datum}</div>
+                      <div style={{display:'flex',alignItems:'center',gap:5,flexShrink:0}}>
+                        <div style={{width:7,height:7,borderRadius:'50%',background:es.farbe}}/>
+                        <div style={{fontSize:10.5,fontWeight:600,color:es.textfarbe}}>{es.label}</div>
+                      </div>
+                    </div>
+                    <div style={{fontSize:11.5,color:'var(--ink-faint)',lineHeight:1.5}}>{e.beschreibung}</div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{height:30}}/>
+    </div>
+  );
+}
+
+/* Menüpunkte für Punkt U — jeder Eintrag wechselt in den entsprechenden `screen`-Wert */
+const HV_MENU=[
+  { screen:'wiederkehrend', label:'Wiederkehrende Buchung für mehrere Objekte einrichten' },
+  { screen:'kosten', label:'Kostenübersicht & Vormonatsvergleich' },
+  { screen:'steuer', label:'Steuerliche Zusammenfassung exportieren (§35a EStG)' },
+  { screen:'mangel', label:'Mangel / Sonderauftrag melden' },
+  { screen:'kontakte', label:'Ansprechpartner verwalten' },
+  { screen:'eskalation', label:'Eskalations- & Reklamationshistorie' },
+  { screen:'import', label:'Objekte per CSV importieren' },
+];
+function HausverwaltungScreen({onClose,onLogo}){
+  const [screen,setScreen]=useState('portfolio');
+  const [ausgewaehltesObjekt,setAusgewaehltesObjekt]=useState(null);
+  const goTo=(s,objekt)=>{ if(objekt)setAusgewaehltesObjekt(objekt); setScreen(s); };
+
+  let body;
+  if(screen==='objekt'){
+    body=<ObjektDetailScreen objekt={ausgewaehltesObjekt} onBack={()=>setScreen('portfolio')} onOpenRahmenvertrag={o=>goTo('rahmenvertrag',o)} onOpenTurnover={o=>goTo('turnover',o)}/>;
+  }else if(screen==='bericht'){
+    body=<MonatsberichtScreen onBack={()=>setScreen('portfolio')}/>;
+  }else if(screen==='rahmenvertrag'){
+    body=<RahmenvertragScreen objekt={ausgewaehltesObjekt} onBack={()=>setScreen('objekt')}/>;
+  }else if(screen==='turnover'){
+    body=<AirbnbTurnoverScreen objekt={ausgewaehltesObjekt} onBack={()=>setScreen('objekt')}/>;
+  }else if(screen==='wiederkehrend'){
+    body=<WiederkehrendeBuchungScreen onBack={()=>setScreen('portfolio')}/>;
+  }else if(screen==='kosten'){
+    body=<KostenuebersichtScreen onBack={()=>setScreen('portfolio')}/>;
+  }else if(screen==='steuer'){
+    body=<SteuerExportScreen onBack={()=>setScreen('portfolio')}/>;
+  }else if(screen==='mangel'){
+    body=<MangelMeldenScreen onBack={()=>setScreen('portfolio')}/>;
+  }else if(screen==='kontakte'){
+    body=<AnsprechpartnerScreen onBack={()=>setScreen('portfolio')}/>;
+  }else if(screen==='eskalation'){
+    body=<EskalationshistorieScreen onBack={()=>setScreen('portfolio')}/>;
+  }else if(screen==='import'){
+    body=<CSVImportScreen onBack={()=>setScreen('portfolio')}/>;
+  }else{
+    body=(
+      <div className="content fade-up" style={{paddingTop:22}}>
+        <div className="section" style={{paddingTop:0}}>
+          <div className="sec-title">Verwaltete Objekte</div>
+          <div className="grid-2">
+            {DEMO_PORTFOLIO.map(o=>{
+              const st=STATUS_MAP[o.status];
+              const ObjIcon=OBJTYPEN.find(t=>t.id===o.typ)?.icon;
+              return (
+                <div key={o.id} className="objekt-card" onClick={()=>goTo('objekt',o)}>
+                  <div style={{color:'var(--ink)'}}>{ObjIcon&&<ObjIcon size={24}/>}</div>
+                  <div style={{flex:1,minWidth:0}}>
+                    <div style={{fontSize:13.5,fontWeight:600,marginBottom:2}}>{o.bezeichnung}</div>
+                    <div style={{fontSize:11,color:'var(--ink-faint)'}}>{o.flaeche} m² · {o.bauart}</div>
+                    <div style={{display:'flex',alignItems:'center',gap:6,marginTop:7}}>
+                      <div style={{width:7,height:7,borderRadius:'50%',background:st.farbe,flexShrink:0}}/>
+                      <div style={{fontSize:10.5,fontWeight:600,color:st.textfarbe}}>{st.label}</div>
+                    </div>
+                    {o.rahmenvertrag&&<div className="rang-badge" style={{marginTop:7}}>Rahmenvertrag aktiv</div>}
+                  </div>
+                  <div className="obj-id-badge">{o.id}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <div className="section">
+          <button className="btn-s" style={{width:'100%'}} onClick={()=>setScreen('bericht')}>Beispiel-Monatsbericht ansehen</button>
+        </div>
+        <div className="section">
+          <div className="sec-title">Weitere Funktionen</div>
+          <div className="card">
+            {HV_MENU.map(m=>(
+              <div key={m.screen} className="sum-row" style={{cursor:'pointer',alignItems:'center'}} onClick={()=>setScreen(m.screen)}>
+                <div className="sum-key" style={{textTransform:'none',fontSize:13,color:'var(--ink)',fontWeight:500}}>{m.label}</div>
+                <div style={{color:'var(--ink-faint)',flexShrink:0}}>→</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="app-wrap dash-scope">
+      <header className="header">
+        <div className="header-inner">
+          <div className="logo-wrap clickable" onClick={onLogo}>
+            <div className="logo-mark"/>
+            <div><div className="logo-name">Mainu</div><div className="logo-loc">HAUSVERWALTUNG · MUSTERVERWALTUNG WÜRZBURG</div></div>
+          </div>
+          <button className="btn-ghost" style={{padding:0,fontSize:11.5}} onClick={onClose}>← Zurück</button>
+        </div>
+      </header>
+      {body}
+    </div>
+  );
+}
+
+/* ── PARTNERBETRIEB-BEWERBUNGSFLOW (für neue Interessenten, nicht das Demo-Dashboard) ── */
+const GEWERKE=['Reinigung','Handwerk','Garten','Entrümpelung'];
+function PartnerBewerbungScreen({onClose,onLoginDemo}){
+  const [d,setD]=useState({
+    firmenname:'',ansprechpartner:'',gewerk:[],jahreAmMarkt:'',mitarbeiterzahl:'',
+    jahresumsatz:'',email:'',telefon:'',einsatzgebiet:[],
+  });
+  const [abgeschickt,setAbgeschickt]=useState(false);
+  const u=(k,v)=>setD(p=>({...p,[k]:v}));
+  const toggleGewerk=g=>setD(p=>({...p,gewerk:p.gewerk.includes(g)?p.gewerk.filter(x=>x!==g):[...p.gewerk,g]}));
+  const toggleGebiet=s=>setD(p=>({...p,einsatzgebiet:p.einsatzgebiet.includes(s)?p.einsatzgebiet.filter(x=>x!==s):[...p.einsatzgebiet,s]}));
+  const kannAbsenden=d.firmenname.trim()&&d.ansprechpartner.trim()&&d.gewerk.length>0&&d.email.trim()&&d.telefon.trim();
+
+  if(abgeschickt){
+    return (
+      <div className="app-wrap">
+        <div className="confirm-wrap fade-up">
+          <div style={{height:26}}/>
+          <div className="confirm-seal"><span>✓</span></div>
+          <div className="disp" style={{fontSize:22,fontWeight:600,color:'var(--ink)',marginBottom:9}}>Danke für deine Bewerbung!</div>
+          <div style={{fontSize:13.5,color:'var(--ink-faint)',lineHeight:1.65,maxWidth:300,margin:'0 auto 30px'}}>Wir melden uns innerhalb von 3 Werktagen bei dir.</div>
+          <button className="btn-p" style={{width:'100%'}} onClick={onClose}>Zur Startseite</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="app-wrap">
+      <header className="header">
+        <div className="header-inner">
+          <button className="btn-ghost" style={{padding:0,fontSize:12.5}} onClick={onClose}>← Zurück</button>
+          <div className="logo-loc">WERDE PARTNERBETRIEB</div>
+        </div>
+      </header>
+      <div className="content" style={{paddingTop:28}}>
+        <div className="section" style={{paddingTop:0}}>
+          <div className="disp" style={{fontSize:22,fontWeight:600,color:'var(--ink)',marginBottom:8}}>Bewirb dich als Partnerbetrieb</div>
+          <div style={{fontSize:13.5,color:'var(--ink-soft)',lineHeight:1.6,marginBottom:22}}>Erzähl uns kurz von deinem Betrieb — wir melden uns innerhalb von 3 Werktagen.</div>
+
+          <div className="inp-wrap">
+            <label className="inp-lbl">Firmenname *</label>
+            <input className="inp" placeholder="z.B. Blitzblank GmbH" value={d.firmenname} onChange={e=>u('firmenname',e.target.value)}/>
+          </div>
+          <div className="inp-wrap">
+            <label className="inp-lbl">Ansprechpartner *</label>
+            <input className="inp" placeholder="Vor- und Nachname" value={d.ansprechpartner} onChange={e=>u('ansprechpartner',e.target.value)}/>
+          </div>
+
+          <div className="inp-wrap">
+            <label className="inp-lbl">Gewerk * (Mehrfachauswahl möglich)</label>
+            <div className="card">
+              {GEWERKE.map(g=>(
+                <div key={g} className="cb-row" onClick={()=>toggleGewerk(g)}>
+                  <div className={`cb-box${d.gewerk.includes(g)?' on':''}`}>{d.gewerk.includes(g)&&'✓'}</div>
+                  <div className={`cb-lbl${d.gewerk.includes(g)?' on':''}`}>{g}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div style={{display:'flex',gap:10}}>
+            <div className="inp-wrap" style={{flex:1}}>
+              <label className="inp-lbl">Jahre am Markt</label>
+              <input className="inp" placeholder="z.B. 5" type="number" value={d.jahreAmMarkt} onChange={e=>u('jahreAmMarkt',e.target.value)}/>
+            </div>
+            <div className="inp-wrap" style={{flex:1}}>
+              <label className="inp-lbl">Mitarbeiterzahl</label>
+              <input className="inp" placeholder="z.B. 8" type="number" value={d.mitarbeiterzahl} onChange={e=>u('mitarbeiterzahl',e.target.value)}/>
+            </div>
+          </div>
+          <div className="inp-wrap">
+            <label className="inp-lbl">Geschätzter Jahresumsatz (€)</label>
+            <input className="inp" placeholder="z.B. 250000" type="number" value={d.jahresumsatz} onChange={e=>u('jahresumsatz',e.target.value)}/>
+          </div>
+
+          <div style={{display:'flex',gap:10}}>
+            <div className="inp-wrap" style={{flex:1}}>
+              <label className="inp-lbl">E-Mail *</label>
+              <input className="inp" placeholder="kontakt@firma.de" type="email" value={d.email} onChange={e=>u('email',e.target.value)}/>
+            </div>
+            <div className="inp-wrap" style={{flex:1}}>
+              <label className="inp-lbl">Telefon *</label>
+              <input className="inp" placeholder="0931 …" type="tel" value={d.telefon} onChange={e=>u('telefon',e.target.value)}/>
+            </div>
+          </div>
+
+          <div className="inp-wrap" style={{marginBottom:0}}>
+            <label className="inp-lbl">Einsatzgebiet / Stadtteile</label>
+            <div className="chip-row">
+              {STADTTEILE.map(s=>(
+                <button key={s} className={`chip${d.einsatzgebiet.includes(s)?' sel':''}`} onClick={()=>toggleGebiet(s)}>{s}</button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="section">
+          <button className="btn-ghost" onClick={onLoginDemo}>Bereits Partner? Hier anmelden →</button>
+        </div>
+      </div>
+      <div className="bottom-bar">
+        <div className="bottom-inner">
+          <button className="btn-p brass" style={{flex:1}} disabled={!kannAbsenden} onClick={()=>setAbgeschickt(true)}>Bewerbung absenden</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── LANDING PAGE (frühester Einstiegspunkt) ─────────────────────────────────── */
+function LandingScreen({onSelectKunde,onSelectPartner,onSelectHausverwaltung}){
+  return (
+    <div className="app-wrap landing-scope">
+      <div className="content fade-up" style={{paddingTop:52,paddingBottom:48}}>
+        <div className="hero-wrap">
+          <img className="hero-img" src="https://images.unsplash.com/photo-1602128318292-8273afb70bb5?auto=format&fit=crop&w=1200&q=80" alt=""/>
+          <div className="hero-overlay"/>
+          <div className="hero-content">
+            <div className="disp" style={{fontSize:42,fontWeight:600,color:'var(--white)',letterSpacing:'-.01em'}}>Mainu</div>
+            <div style={{fontFamily:"'IBM Plex Mono',monospace",fontSize:9.5,color:'rgba(255,255,255,.8)',fontWeight:500,letterSpacing:'.05em',marginTop:8}}>GEPRÜFTE BETRIEBE · WÜRZBURG</div>
+          </div>
+        </div>
+
+        <div style={{fontFamily:"'IBM Plex Mono',monospace",fontSize:9,color:'var(--ink-faint)',textTransform:'uppercase',letterSpacing:'.06em',textAlign:'center',marginBottom:10}}>Textentwurf — vor Live-Einsatz anpassen</div>
+        <div style={{fontSize:14,color:'var(--ink-soft)',lineHeight:1.7,marginBottom:36,textAlign:'center'}}>
+          Mainu ist entstanden, weil es in Würzburg und den umliegenden Städten keine Plattform gab, die lokale, geprüfte Handwerks- und Reinigungsbetriebe seriös vermittelt. Die großen Anbieter konzentrieren sich auf Großstädte — kleinere und mittlere Städte bleiben unversorgt. Mainu schließt genau diese Lücke: echte, geprüfte Betriebe aus der Region statt anonymer Vermittlung.
+        </div>
+
+        <div className="role-grid">
+        <button className="role-card" onClick={onSelectKunde}>
+          <img className="role-card-img" src="https://images.unsplash.com/photo-1599243272864-e9dd455966bd?auto=format&fit=crop&w=800&q=80" alt=""/>
+          <div className="role-card-body">
+            <div className="disp" style={{fontSize:19,fontWeight:600,color:'var(--ink)',marginBottom:8}}>Ich bin Kunde</div>
+            <div style={{fontSize:13,color:'var(--ink-soft)',lineHeight:1.55,marginBottom:12}}>Du gibst dein Objekt einmal an und bekommst Angebote von geprüften Betrieben aus deiner Region. Zahlung über Stripe abgesichert.</div>
+            <div className="info-box" style={{marginTop:0}}>
+              <Seal/>
+              <div style={{fontSize:11,color:'var(--slate-deep)',fontWeight:500,lineHeight:1.5}}>Reinigungskosten sind bis zu 20% der Arbeitskosten (max. 4.000 €/Jahr) steuerlich absetzbar (§35a EStG).</div>
+            </div>
+          </div>
+        </button>
+
+        <button className="role-card" onClick={onSelectPartner}>
+          <img className="role-card-img" src="https://images.unsplash.com/photo-1669101602108-fa5ba89507ee?auto=format&fit=crop&w=800&q=80" alt=""/>
+          <div className="role-card-body">
+            <div className="disp" style={{fontSize:19,fontWeight:600,color:'var(--ink)',marginBottom:8}}>Ich bin Partnerbetrieb</div>
+            <div style={{fontSize:13,color:'var(--ink-soft)',lineHeight:1.55}}>Du bekommst passende Anfragen aus deiner Region, entscheidest frei, was du annimmst. Zahlung über Stripe abgesichert, Rechnungsstellung läuft automatisch.</div>
+          </div>
+        </button>
+
+        <button className="role-card" style={{marginBottom:0}} onClick={onSelectHausverwaltung}>
+          <img className="role-card-img" src="https://images.unsplash.com/photo-1709497197725-2e97c76b31d0?auto=format&fit=crop&w=800&q=80" alt=""/>
+          <div className="role-card-body">
+            <div className="disp" style={{fontSize:19,fontWeight:600,color:'var(--ink)',marginBottom:8}}>Ich bin Hausverwaltung</div>
+            <div style={{fontSize:13,color:'var(--ink-soft)',lineHeight:1.55}}>Ein Ansprechpartner statt zehn einzelne Handwerker. Geprüfte, versicherte Betriebe, eine gesammelte Abrechnung, Vorher-/Nachher-Fotos als Nachweis für jeden Einsatz.</div>
+          </div>
+        </button>
+        </div>
+
+        {/* Punkt V — keine vierte Rolle, kein eigenes Dashboard: eigenständige, hervor-
+            gehobene Karte, die technisch weiterhin in den normalen Kunden-Flow führt
+            (Objekttyp "AirBnB/Ferienwohnung" existiert dort bereits). */}
+        <button className="role-card" style={{marginTop:14,marginBottom:0,background:'var(--brass-tint)',border:'1.5px solid var(--brass)',display:'flex',alignItems:'center',gap:16,padding:'20px 22px'}} onClick={onSelectKunde}>
+          <div className="seal seal-lg" style={{flexShrink:0,background:'var(--surface)'}}><span className="seal-check" style={{color:'var(--brass-deep)'}}>✓</span></div>
+          <div style={{flex:1,minWidth:0,textAlign:'left'}}>
+            <div className="disp" style={{fontSize:17,fontWeight:600,color:'var(--ink)',marginBottom:5}}>Vermietest du über AirBnB?</div>
+            <div style={{fontSize:12.5,color:'var(--ink-soft)',lineHeight:1.55}}>Turnover-Reinigung automatisch zwischen Check-out und Check-in — dein iCal-Kalender synchronisiert die Termine, ohne dass du selbst etwas einträgst.</div>
+          </div>
+          <div style={{fontSize:20,color:'var(--brass-deep)',flexShrink:0}}>→</div>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ── APP ─────────────────────────────────────────────────────────────────────── */
+function App(){
+  const [zeigeLanding,setZeigeLanding]=useState(true);
+  const [rolle,setRolle]=useState('kunde');
+  const [tab,setTab]=useState('booking');
+  const [step,setStep]=useState(1);
+  const [showModal,setShowModal]=useState(false);
+  const [showRatingInfo,setShowRatingInfo]=useState(false);
+  const [showHausverwaltung,setShowHausverwaltung]=useState(false);
+  const [showBewertung,setShowBewertung]=useState(false);
+  const [showPartnerBewerbung,setShowPartnerBewerbung]=useState(false);
+  const [zeigeStornoModal,setZeigeStornoModal]=useState(false);
+  const [gewaehlterMeinAuftrag,setGewaehlterMeinAuftrag]=useState(null);
+  const [stornoErfolg,setStornoErfolg]=useState(false);
+  const [anfragen,setAnfragen]=useState(DEMO_ANFRAGEN);
+  const [auftraege,setAuftraege]=useState(DEMO_AUFTRAEGE);
+  const [saved,setSaved]=useState([]);
+  const [selId,setSelId]=useState(null);
+  const [selTyp,setSelTyp]=useState(null);
+  const [selRA,setSelRA]=useState(null);
+  const [adr,setAdr]=useState({...ADRESSE_LEER});
+  const [wann,setWann]=useState('heute');
+  const [datum,setDatum]=useState('');
+  const [dauer,setDauer]=useState('3h');
+  const [mitar,setMitar]=useState(1);
+  const [selZus,setSelZus]=useState([]);
+  const [wunsch,setWunsch]=useState('');
+  const [zahlMeth,setZahlMeth]=useState('sepa');
+  const [bookingId,setBookingId]=useState('');
+  const [angebote,setAngebote]=useState([]);
+  const [gewaehltesAngebot,setGewaehltesAngebot]=useState(null);
+
+  useEffect(()=>{
+    if(window.twemoji) twemoji.parse(document.getElementById('root'));
+  });
+
+  const selObj=saved.find(o=>o.id===selId);
+  const zusatzListe=ZUSATZ_JE_TYP[selTyp]||ZUSATZ_ALLG;
+  const ok1=selTyp&&selRA&&selId;
+  const ok2=adresseVollstaendig(adr);
+
+  const handleSave=obj=>{
+    const id='WUE-'+new Date().getFullYear()+'-'+String(saved.length+1).padStart(4,'0');
+    const newObj={...obj,id};
+    setSaved(p=>[...p,newObj]);
+    setSelId(id);
+    if(obj.objekttyp){setSelTyp(obj.objekttyp);setSelRA(null);}
+    if(adresseVollstaendig(obj.adresse)&&!adresseVollstaendig(adr))setAdr(obj.adresse);
+    setShowModal(false);
+  };
+
+  const handleSubmit=()=>{
+    setStep('sending');
+    setTimeout(()=>{
+      if(wann==='termin'){
+        setAngebote(DEMO_ANGEBOTE);
+        setStep('offers');
+      }else{
+        const zufall=DEMO_ANGEBOTE[Math.floor(Math.random()*DEMO_ANGEBOTE.length)];
+        const id='WUE-'+new Date().getFullYear()+'-'+String(Math.floor(Math.random()*9000)+1000);
+        setBookingId(id);setGewaehltesAngebot(zufall);setStep('done');
+      }
+    },1900);
+  };
+
+  const handleAccept=angebot=>{
+    const id='WUE-'+new Date().getFullYear()+'-'+String(Math.floor(Math.random()*9000)+1000);
+    setBookingId(id);setGewaehltesAngebot(angebot);setStep('done');
+  };
+
+  const acceptAnfrage=a=>{
+    setAnfragen(p=>p.filter(x=>x.id!==a.id));
+    const id='WUE-'+new Date().getFullYear()+'-'+String(Math.floor(Math.random()*9000)+1000);
+    setAuftraege(p=>[{id,leistung:a.leistung,objekt:a.objekt,objekttyp:a.objekttyp,datum:'Termin folgt',adresse:a.adresseVoll,wert:a.angebotspreis||a.wert,zusatzleistungen:a.zusatzleistungen||[]},...p]);
+  };
+  const declineAnfrage=a=>{
+    setAnfragen(p=>p.filter(x=>x.id!==a.id));
+  };
+
+  const reset=()=>{
+    setStep(1);setSelTyp(null);setSelRA(null);setSelId(null);
+    setAdr({...ADRESSE_LEER});setWann('heute');setDatum('');setDauer('3h');setMitar(1);
+    setSelZus([]);setWunsch('');setZahlMeth('sepa');setBookingId('');
+    setAngebote([]);setGewaehltesAngebot(null);
+  };
+
+  const stornoBestaetigen=()=>{
+    setZeigeStornoModal(false);
+    reset();
+    setStornoErfolg(true);
+  };
+
+  /* Partner-seitiges Gegenstück zu "Auftrag als abgeschlossen simulieren" (Punkt P) —
+     da Kunde und Partner in diesem Prototyp dieselbe Session teilen (nur ein Rollen-
+     Umschalter oben), löst das direkt den Kunden-Bewertungs-Screen mit aus. */
+  const markAuftragAbgeschlossen=(auftrag)=>{
+    setAuftraege(p=>p.filter(x=>x.id!==auftrag.id));
+    setShowBewertung(true);
+  };
+
+  const canProceed={1:ok1,2:ok2,3:true,4:true};
+  const btnLabel={1:'Weiter zu Details →',2:'Zu Zusatzleistungen →',3:'Zur Zahlung →'};
+
+  if(showRatingInfo) return <RatingInfoScreen onClose={()=>setShowRatingInfo(false)}/>;
+  if(showBewertung) return <BewertungScreen onClose={()=>{setShowBewertung(false);setZeigeLanding(true);}}/>;
+  if(stornoErfolg) return <StornoErfolgScreen onClose={()=>{setStornoErfolg(false);setZeigeLanding(true);}}/>;
+  if(showHausverwaltung) return <HausverwaltungScreen onClose={()=>setShowHausverwaltung(false)} onLogo={()=>{setShowHausverwaltung(false);setZeigeLanding(true);}}/>;
+  if(showPartnerBewerbung) return <PartnerBewerbungScreen
+    onClose={()=>setShowPartnerBewerbung(false)}
+    onLoginDemo={()=>{setShowPartnerBewerbung(false);setRolle('partner');setZeigeLanding(false);}}
+  />;
+  if(zeigeLanding) return <LandingScreen
+    onSelectKunde={()=>{setRolle('kunde');setZeigeLanding(false);}}
+    onSelectPartner={()=>setShowPartnerBewerbung(true)}
+    onSelectHausverwaltung={()=>{setShowHausverwaltung(true);setZeigeLanding(false);}}
+  />;
+
+  const scopeClass = rolle==='partner' ? 'dash-scope' : (tab==='booking' ? 'flow-scope' : '');
+
+  return (
+    <div className={`app-wrap${scopeClass?' '+scopeClass:''}`}>
+      <div style={{background:'var(--surface-sunk)',borderBottom:'1px solid var(--line)'}}>
+        <div style={{maxWidth:'var(--content-w)',margin:'0 auto',padding:'10px 18px',display:'flex',alignItems:'center',justifyContent:'space-between',gap:14}}>
+          <Seg opts={[{v:'kunde',l:'Kunde'},{v:'partner',l:'Partnerbetrieb'}]} val={rolle} set={setRolle}/>
+          <button className="btn-ghost" style={{padding:0,fontSize:10.5,whiteSpace:'nowrap',flexShrink:0}} onClick={()=>setShowHausverwaltung(true)}>Hausverwaltung</button>
+        </div>
+      </div>
+
+      {rolle==='partner'?(
+        <PartnerDashboard anfragen={anfragen} auftraege={auftraege} onAccept={acceptAnfrage} onDecline={declineAnfrage} onOpenRatingInfo={()=>setShowRatingInfo(true)} onLogo={()=>setZeigeLanding(true)} onMarkAbgeschlossen={markAuftragAbgeschlossen}/>
+      ):(
+      <>
+      <header className="header">
+        <div className="header-inner">
+          <div className="logo-wrap clickable" onClick={()=>setZeigeLanding(true)}>
+            <div className="logo-mark"/>
+            <div><div className="logo-name">Mainu</div><div className="logo-loc">GEPRÜFTE BETRIEBE · WÜRZBURG</div></div>
+          </div>
+          <div className="tab-group">
+            <button className={`tab-btn${tab==='booking'?' active':''}`} onClick={()=>setTab('booking')}>Buchen</button>
+            <button className={`tab-btn${tab==='tracking'?' active':''}`} onClick={()=>setTab('tracking')}>Mein Auftrag</button>
+          </div>
+        </div>
+      </header>
+
+      {tab==='booking'?(
+        step==='done'?(
+          <Confirmation bookingId={bookingId} onReset={reset} angebot={gewaehltesAngebot} instant={wann==='sofort'||wann==='heute'}/>
+        ):step==='sending'?(
+          <SendingScreen wann={wann} onRequestStorno={()=>setZeigeStornoModal(true)}/>
+        ):step==='offers'?(
+          <OffersScreen angebote={angebote} onSelect={handleAccept}/>
+        ):(
+          <>
+            <ProgressBar step={step}/>
+            {step===1&&<Step1 saved={saved} selId={selId} setSelId={setSelId} selTyp={selTyp} setSelTyp={t=>{setSelTyp(t);setSelRA(null);}} selRA={selRA} setSelRA={setSelRA} onAdd={()=>setShowModal(true)}/>}
+            {step===2&&<Step2 adr={adr} setAdr={setAdr} wann={wann} setWann={setWann} datum={datum} setDatum={setDatum} dauer={dauer} setDauer={setDauer} mitar={mitar} setMitar={setMitar}/>}
+            {step===3&&<Step3 selTyp={selTyp} selRA={selRA} selObj={selObj} adr={adr} wann={wann} datum={datum} dauer={dauer} mitar={mitar} zusatzListe={zusatzListe} selZus={selZus} setSelZus={setSelZus} wunsch={wunsch} setWunsch={setWunsch}/>}
+            {step===4&&<Step4 zahlMeth={zahlMeth} setZahlMeth={setZahlMeth} sum={{ra:selRA,obj:selObj,wann,datum,dauer,mitar,zusatz:selZus}}/>}
+
+            <div className="bottom-bar">
+              <div className="bottom-inner">
+                {step>1&&<button className="btn-s" style={{flex:'0 0 auto',padding:'13px 16px'}} onClick={()=>setStep(s=>s-1)}>← Zurück</button>}
+                {step<4
+                  ?<button className="btn-p" style={{flex:1}} disabled={!canProceed[step]} onClick={()=>setStep(s=>s+1)}>{btnLabel[step]}</button>
+                  :<button className="btn-p brass" style={{flex:1}} onClick={handleSubmit}>Jetzt verbindlich anfragen</button>
+                }
+              </div>
+            </div>
+          </>
+        )
+      ):(
+        gewaehlterMeinAuftrag===null?(
+          <MeineAuftraegeListe auftraege={DEMO_MEINE_AUFTRAEGE} onSelect={setGewaehlterMeinAuftrag}/>
+        ):gewaehlterMeinAuftrag.status==='unterwegs'?(
+          <LiveTracking angebot={gewaehltesAngebot||gewaehlterMeinAuftrag.angebot} onSimulateAbschluss={()=>setShowBewertung(true)} onRequestStorno={()=>setZeigeStornoModal(true)} onBack={()=>setGewaehlterMeinAuftrag(null)}/>
+        ):(
+          <AuftragDetailScreen auftrag={gewaehlterMeinAuftrag} onBack={()=>setGewaehlterMeinAuftrag(null)} backLabel="← Zurück zu meinen Aufträgen"/>
+        )
+      )}
+
+      {showModal&&<ObjektModal onClose={()=>setShowModal(false)} onSave={handleSave} preTyp={selTyp}/>}
+      {zeigeStornoModal&&<StornoModal onCancel={()=>setZeigeStornoModal(false)} onConfirm={stornoBestaetigen}/>}
+      </>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
